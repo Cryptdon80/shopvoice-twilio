@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-sleek="voice" data-mechanism="landbook">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,14 +16,18 @@
     history.replaceState(null, "", location.pathname + location.search);
   }
   </script>
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="/sleek-3d.css"><style>:root{--sleek-accent:#ff7a45}</style><link rel="stylesheet" href="/fintech.css">
+<link rel="stylesheet" href="nav-variety.css">
+<link rel="stylesheet" href="mechanism.css">
 </head>
 <body data-page="home">
   <header class="topbar">
     <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
-    <nav class="desknav" aria-label="Main"><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
-    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <nav class="desknav" aria-label="Main"><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/proof">Proof</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="burger-lines" d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="burger-x" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
-  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/" aria-current="page" class="active"><span>Home</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/#cycle-tools"><span>Allergy guard</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/order"><span>Order</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/counter"><span>Counter</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/monitor"><span>Monitor</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/report"><span>Report</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/menu"><span>Menu</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/proof"><span>Proof</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/signin"><span>Sign in</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
   <main id="top">
 <section class="hero" id="demo-section">
       <div class="herocopy">
@@ -46,7 +50,7 @@
 
         <div class="examples" aria-label="More example orders">
           <a class="examplelink" href="/order?phrase=Oya,%20two%20wraps%20of%20amala%20with%20ewedu,%20plus%20swallow%20with%20efo%20riro">Amala wraps, efo riro swallow</a>
-          <a class="examplelink" href="/order?phrase=No%20be%20two,%20na%20three%20jollof%20and%20one%20meat%20pie">Correct my order</a>
+          <a class="examplelink" href="/order?phrase=No%20be%20two,%20na%20three%20jollof%20and%20one%20cold%20zobo">Correct my order</a>
           <a class="examplelink" href="/order?phrase=Hello,%20are%20you%20open?">Unclear order</a>
           <a class="examplelink" href="/order?phrase=Na%20my%20usual%20abeg">My usual</a>
           <a class="examplelink" href="/order?phrase=Keep%20am%20for%20me,%20two%20wraps%20of%20amala%20with%20ewedu,%20I%20go%20come%20by%206pm">Keep am till 6pm</a>
@@ -61,10 +65,10 @@
           <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Yes before cooking</li>
           <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Callback if unclear</li>
         </ul>
-        <div class="herocounters" aria-label="Demo numbers">
-          <div class="hcount hc-yellow"><strong><span data-count="7800" data-prefix="&#8358;">&#8358;0</span></strong><span>demo order read back</span></div>
-          <div class="hcount hc-mint"><strong><span data-count="34">0</span>/34</strong><span>elite tests passing</span></div>
-          <div class="hcount hc-pink"><strong><span data-count="9">0</span></strong><span>menu items, real prices</span></div>
+        <div class="herocounters" aria-label="Verified numbers">
+          <div class="hcount hc-yellow"><strong><span data-count="7800" data-prefix="&#8358;">&#8358;7,800</span></strong><span>demo order read back</span></div>
+          <div class="hcount hc-mint"><strong><span data-count="130" data-verified="tests">130</span>/<span data-verified="tests-total">130</span></strong><span data-verified="tests-label">tests passing, verified 23 Dec 2026</span></div>
+          <div class="hcount hc-pink"><strong><span data-count="9" data-verified="menu">9</span></strong><span>menu items, real prices</span></div>
         </div>
       </div>
 
@@ -155,6 +159,77 @@
         <article class="elitecard card-report"><small>06 · OWNER REPORT</small><h3>Mama hears her day in one breath.</h3><p>Confirmed money, callbacks, reservations, top item and low stock, spoken plain at close. Live from the counter slips below.</p><a href="/report">Hear today report</a></article>
       </div>
     </section>
+
+<section class="super reveal" id="super" aria-labelledby="super-title">
+  <div class="superhead">
+    <div>
+      <p class="eyebrow">SUPER COUNTER RULES</p>
+      <h2 id="super-title">Four things big voice systems still fumble.</h2>
+      <p class="sectionnote">Modifiers, group splits, missed call recovery and honest pickup time. Same Nigerian menu, same prices. Call flow is simulated safely here. No live Twilio number is claimed.</p>
+    </div>
+    <figure class="superphoto">
+      <img src="/images/jollof-rice.jpg" alt="A plate of Nigerian jollof rice with chicken" width="678" height="900" loading="lazy">
+      <figcaption>Jollof rice and chicken, on the Mama T menu at &#8358;3,500.</figcaption>
+    </figure>
+  </div>
+  <div class="supergrid">
+    <article class="supercard">
+      <span class="supericon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h9M5 17h12"/><circle cx="18" cy="12" r="2.4"/></svg></span>
+      <small>01 · MODIFIER GUARD</small><h3>No pepper means no pepper.</h3>
+      <p>Kitchen notes are read back with no invented price change. Conflicting pepper instructions stop for a choice.</p>
+      <a class="superlink" href="/order?phrase=Two%20jollof%2C%20no%20pepper%2C%20pack%20separate%2C%20one%20cold%20zobo">Try modifier order <span aria-hidden="true">&#8594;</span></a>
+    </article>
+    <article class="supercard">
+      <span class="supericon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3.5 20c.8-3 8.2-3 9 0M12.5 20c.8-3 7.2-3 8 0"/></svg></span>
+      <small>02 · SPLIT THE BILL</small><h3>Group order, exact shares.</h3>
+      <p>Split for two, three or more. Remainder naira are placed openly so shares always add back to the total.</p>
+      <a class="superlink" href="/order?phrase=Three%20jollof%20and%20three%20cold%20zobo%2C%20split%20for%20three%20people">Try split order <span aria-hidden="true">&#8594;</span></a>
+    </article>
+    <article class="supercard">
+      <span class="supericon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></span>
+      <small>03 · MISSED CALL RECOVERY</small><h3>Missed does not mean lost.</h3>
+      <p>Callback slips are ranked by waiting time and order value, each with a ready callback script for Mama T.</p>
+      <button class="superbtn" type="button" id="super-callback-demo">Run callback queue demo</button>
+      <p class="superout" id="super-callback-out" aria-live="polite">Seeded demo calls only. No real caller is contacted.</p>
+    </article>
+    <article class="supercard">
+      <span class="supericon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.6 1.8M9.5 3h5"/></svg></span>
+      <small>04 · KITCHEN ETA</small><h3>A range, never a false minute.</h3>
+      <p>Prep time plus queue load gives a pickup range. When the kitchen is loaded, ShopVoice offers keep am instead.</p>
+      <a class="superlink" href="/order?phrase=Four%20jollof%20and%20two%20fried%20plantain">Try ETA order <span aria-hidden="true">&#8594;</span></a>
+    </article>
+  </div>
+</section>
+
+<section class="super reveal" id="cycle-tools" aria-labelledby="cycle-title">
+  <div class="superhead"><div>
+    <p class="eyebrow">SUPER FEATURE CYCLE</p>
+    <h2 id="cycle-title">Allergy flagged. Group merged. Missed value counted.</h2>
+    <p class="sectionnote">WhatsApp bots in Nigeria take chat orders well. The phone still rings while Mama T cooks. This cycle guards the call itself: allergy read back, one merged kitchen ticket for a group, and the naira value waiting on callbacks. Seeded demo slips. No live Twilio number is claimed.</p>
+  </div></div>
+  <div class="cycle-grid">
+    <article class="cycle-card sleek-tilt">
+      <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></span>
+      <h3>Allergy guard</h3>
+      <p>Groundnut, shellfish and other allergy mentions are read back and flagged for the kitchen. ShopVoice never promises allergen free on a call.</p>
+      <label>Caller phrase<input id="cycle-shop-phrase" value="Two jollof, one cold zobo. My pikin get groundnut allergy abeg."></label>
+      <button class="cycle-btn" type="button" id="cycle-shop-run">Run the cycle demo</button>
+      <pre class="cycle-out" id="cycle-shop-out" aria-live="polite">Runs the same server code as the call parser. Seeded second slip joins the group merge.</pre>
+    </article>
+    <article class="cycle-card sleek-tilt">
+      <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3.5 20c.8-3 8.2-3 9 0M12.5 20c.8-3 7.2-3 8 0"/></svg></span>
+      <h3>Group order merger</h3>
+      <p>Separate caller slips become one kitchen ticket with exact shares. The kitchen still waits for one yes on the merged total.</p>
+      <p>Try it with the button on the allergy card. The merged ticket, total and shares appear in the result.</p>
+    </article>
+    <article class="cycle-card sleek-tilt">
+      <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></span>
+      <h3>Missed call value</h3>
+      <p>Waiting callbacks carry a naira value at risk, ranked with a ready script. It is value waiting, not money earned.</p>
+      <p>The demo counts two seeded missed slips. No real caller is contacted.</p>
+    </article>
+  </div>
+</section>
 <section class="how reveal" id="how" aria-labelledby="how-title">
       <p class="eyebrow">HOW IT WORKS</p>
       <h2 id="how-title">One call. One slip. One yes.</h2>
@@ -172,8 +247,60 @@
       </div>
       <p class="nextstep">Next, honestly: a live Twilio number tested end to end. Until then the Monitor page runs the Conversation Relay shape as a labelled simulator, with real tool calls, barge in truncation and DTMF confirm. No live number is claimed as working yet. <a href="/readiness">Twilio number readiness checklist</a>. <a href="/proof">Proof page: ASR method, isolation, payment fallback, latency</a>.</p>
     </section>
+<section class="proofstates reveal" id="proof-of-functionality" aria-labelledby="proof-states-title">
+      <p class="eyebrow">PROOF OF FUNCTIONALITY</p>
+      <h2 id="proof-states-title">What is real, what is demo, what is not yet.</h2>
+      <p class="sectionnote">Three states, no blending. <span data-verified="tests-line">130 of 130 tests passing, verified 23 Dec 2026 with npm test.</span> The count is baked into this page and mirrored in verified.json, so it stays true on a static host with no API and no script.</p>
+      <div class="proofstategrid">
+        <article class="proofstate proofstate-real">
+          <small>IMPLEMENTED AND TESTED</small>
+          <h3>Works in code today</h3>
+          <ul>
+            <li><strong>Allergy, group and missed value.</strong> Allergy mentions are read back and flagged with no allergen free promise, caller slips merge into one ticket with exact shares, and waiting callback value is counted as value at risk, not earnings.</li>
+            <li><strong>Order flow.</strong> English and Pidgin order lines parse into items, quantities and a counter slip, with corrections, modifiers, split bill, keep am reservations and callback slips.</li>
+            <li><strong>Confirmation before cooking.</strong> The total is read back and the kitchen only sees the ticket after a yes or press 1. A no, a press of 2, or unclear speech becomes Needs callback.</li>
+            <li><strong>Menu pricing.</strong> Prices come from the 9 item menu below, never from the caller. A wrong price claim is corrected to menu truth, and bargaining never goes below Mama T floor.</li>
+          </ul>
+        </article>
+        <article class="proofstate proofstate-demo">
+          <small>DEMO AND SIMULATOR</small>
+          <h3>Labelled simulation</h3>
+          <ul>
+            <li><strong>Telephony simulator.</strong> The Order and Monitor pages run the Conversation Relay shape as a simulator, with tool calls, barge in truncation and DTMF confirm. Seeded demo slips are labelled demo.</li>
+            <li><strong>Synthetic ASR.</strong> The speech benchmark uses hand written mishearing lines and a seeded noise model. It is synthetic, not real caller recordings and not a live speech path.</li>
+          </ul>
+        </article>
+        <article class="proofstate proofstate-notyet">
+          <small>NOT YET</small>
+          <h3>Not claimed as live</h3>
+          <ul>
+            <li><strong>Live Twilio number end to end.</strong> No live number is provisioned or verified yet, so no outside phone has completed the full order loop.</li>
+            <li><strong>Real WhatsApp code.</strong> No real WhatsApp sign in code has been sent to a shop phone, and WhatsApp receipts stay Prepared, not sent, until a sender is configured and the caller opted in.</li>
+          </ul>
+        </article>
+      </div>
+      <div class="proofmenu">
+        <h3>The 9 menu items it prices from</h3>
+        <ul class="menulist">
+          <li><span>Jollof rice and chicken</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,500</strong></li>
+          <li><span>Fried rice and chicken</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,500</strong></li>
+          <li><span>White rice and stew</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,000</strong></li>
+          <li><span>Amala with ewedu</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,000</strong></li>
+          <li><span>Swallow with egusi</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,200</strong></li>
+          <li><span>Swallow with efo riro</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,200</strong></li>
+          <li><span>Beans porridge <em class="stock stock-out">sold out</em></span><span class="leader" aria-hidden="true"></span><strong>&#8358;2,000</strong></li>
+          <li><span>Fried plantain</span><span class="leader" aria-hidden="true"></span><strong>&#8358;1,200</strong></li>
+          <li><span>Cold zobo</span><span class="leader" aria-hidden="true"></span><strong>&#8358;800</strong></li>
+        </ul>
+      </div>
+    </section>
   </main>
   <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Simulated calls use the same parser as the Twilio webhook.</span></footer>
   <script src="/app.js"></script>
+<script>
+(function(){var b=document.getElementById("cycle-shop-run");if(!b)return;b.addEventListener("click",function(){var out=document.getElementById("cycle-shop-out");out.textContent="Running the server demo...";fetch("/api/cycle",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({phrase:document.getElementById("cycle-shop-phrase").value})}).then(function(r){return r.json();}).then(function(d){out.textContent=(d.allergy.flagged?d.allergy.readBack+"\n"+d.allergy.kitchenFlag:d.allergy.action)+"\nKitchen ticket: "+d.group.kitchenTicket+"\nMerged total: "+d.group.total+" naira. Shares: "+d.group.shares.join(", ")+"\nMissed value waiting: "+d.missed.valueAtRiskNaira+" naira across "+d.missed.waiting+" callbacks.\n"+d.note;}).catch(function(){out.textContent="Demo API did not answer on this static host. The same allergy, merger and missed value code runs in the test suite. No live Twilio number is claimed.";});});})();
+</script>
+<script src="motion.js" defer></script>
+<script src="/sleek-3d.js" defer></script><script src="nav-variety.js" data-mech="revolut" data-cta="Order now" defer></script>
 </body>
 </html>

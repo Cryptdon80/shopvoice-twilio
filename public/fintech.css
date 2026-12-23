@@ -1,0 +1,14 @@
+/* ShopVoice: Revolut 3D cards mechanism (see FINTECH-DESIGN-LIBRARY.md) */
+
+/* Fintech design library layer. Mechanism only, no copied layout, art, text or branding. */
+:root{--ft-a:#db2777;--ft-b:#2563eb;--ft-wash:linear-gradient(125deg,rgba(219,39,119,.16),rgba(37,99,235,.16) 65%,transparent);}
+body{position:relative}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--ft-wash);opacity:.9}
+body>*{position:relative;z-index:1}
+h1{font-weight:850}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ft-b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){[class*=card]{transform:none!important;transition:none!important}}
+/* Revolut mechanism: stacked 3D cards, bold condensed headline. Locked hero copy untouched. */
+h1{letter-spacing:-.03em}
+[class*=card]{transform:perspective(900px) rotateY(-4deg);box-shadow:14px 18px 36px rgba(37,99,235,.22),-6px 10px 24px rgba(219,39,119,.18)}
+[class*=card]:hover{transform:perspective(900px) rotateY(0) translateY(-3px)}

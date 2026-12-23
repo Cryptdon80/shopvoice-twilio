@@ -160,6 +160,68 @@ export function dailyReport(orders = []) {
 }
 
 
+
+/* Super counter rules: modifiers, split bill, callback queue, kitchen ETA. */
+export function parseModifiers(text = "") {
+  const cleaned = clean(text);
+  const notes = [];
+  if (/\b(no pepper|without pepper|pepper no|no spicy|not spicy)\b/.test(cleaned)) notes.push({ id: "no-pepper", label: "No pepper", priceDelta: 0 });
+  else if (/\b(extra pepper|pepper well|very spicy|hot well|make am hot)\b/.test(cleaned)) notes.push({ id: "extra-pepper", label: "Extra pepper", priceDelta: 0 });
+  else if (/\b(mild|small pepper|pepper small)\b/.test(cleaned)) notes.push({ id: "mild", label: "Mild, small pepper", priceDelta: 0 });
+  if (/\b(no onion|without onion|onion no)\b/.test(cleaned)) notes.push({ id: "no-onion", label: "No onion", priceDelta: 0 });
+  if (/\b(cold zobo|zobo cold|make zobo cold|chilled zobo)\b/.test(cleaned) && /\bzobo\b/.test(cleaned)) notes.push({ id: "cold-zobo", label: "Zobo served cold", priceDelta: 0 });
+  if (/\b(separate pack|pack separate|separate am|different pack)\b/.test(cleaned)) notes.push({ id: "separate-pack", label: "Pack separately", priceDelta: 0 });
+  const conflict = notes.some((n) => n.id === "no-pepper") && /\b(extra pepper|very spicy)\b/.test(cleaned);
+  return {
+    notes, conflict,
+    readBack: notes.length ? `Kitchen note: ${notes.map((n) => n.label.toLowerCase()).join(", ")}. No price change for these notes.` : "",
+    action: conflict ? "Pepper instruction conflicts. Ask the caller to choose before cooking." : notes.length ? "Read the kitchen note back and wait for yes." : "No kitchen modifier heard."
+  };
+}
+export function splitBill(items = [], people = 1) {
+  const count = Math.max(1, Math.min(20, Math.floor(Number(people) || 1)));
+  const total = items.reduce((sum, item) => sum + item.total, 0);
+  const base = Math.floor(total / count);
+  const remainder = total - base * count;
+  const shares = Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
+  return { people: count, total, shares, note: remainder ? `First ${remainder} share${remainder === 1 ? "" : "s"} carry one extra naira so the split adds up exactly.` : "Equal shares. The split adds up exactly." };
+}
+export function parseSplit(text = "", items = []) {
+  const cleaned = clean(text);
+  const match = cleaned.match(/\b(?:split|share|divide)(?: am| it| the bill)? (?:for|between|among|into)?\s*(\d+|two|three|four|five|six)\b/) || cleaned.match(/\bfor (\d+|two|three|four|five|six) people\b/);
+  if (!match) return null;
+  const people = NUMBERS[match[1]] || Number(match[1]);
+  return people > 1 ? splitBill(items, people) : null;
+}
+const PREP_MINUTES = { jollof: 8, friedrice: 8, whiterice: 7, amala: 6, egusi: 6, efo: 6, beans: 7, plantain: 5, zobo: 1 };
+export function kitchenEta(items = [], queueOrders = 0) {
+  if (!items.length) return { ok: false, label: "No ETA without an order", action: "Hear the order first. ShopVoice will not invent a pickup time." };
+  const portions = items.reduce((sum, item) => sum + item.qty, 0);
+  const longest = Math.max(...items.map((item) => PREP_MINUTES[item.id] || 7));
+  const batchExtra = Math.max(0, portions - 2) * 2;
+  const queueExtra = Math.max(0, Math.floor(Number(queueOrders) || 0)) * 4;
+  const low = longest + batchExtra + queueExtra;
+  const high = low + 5;
+  return {
+    ok: true, portions, queueOrders: Math.max(0, Math.floor(Number(queueOrders) || 0)),
+    etaMinutes: [low, high], rush: low >= 25,
+    label: `About ${low} to ${high} minutes`,
+    action: low >= 25 ? "Kitchen is loaded. Say the range plainly and offer keep am reservation instead of promising fast pickup." : "Say the range, not a single minute. Confirm pickup time after the yes.",
+    note: "Estimate from seeded prep minutes and queue count. It is not a live kitchen sensor."
+  };
+}
+export function callbackQueue(calls = [], now = Date.now()) {
+  return calls
+    .filter((call) => call && ["Needs callback", "missed", "unclear"].includes(call.status))
+    .map((call) => {
+      const ageMinutes = Math.max(0, Math.round((now - Number(call.at || now)) / 60000));
+      const value = Number(call.total || 0);
+      const score = ageMinutes * 2 + Math.min(60, Math.round(value / 500)) + (call.status === "Needs callback" ? 20 : 0);
+      return { ...call, ageMinutes, priorityScore: score, script: `Hello, na Mama T Kitchen dey call back. We miss your order call ${ageMinutes} minute${ageMinutes === 1 ? "" : "s"} ago. Abeg talk the order again make we confirm total before cooking.` };
+    })
+    .sort((a, b) => b.priorityScore - a.priorityScore);
+}
+
 const NUMBERS = {
   one: 1, two: 2, three: 3, four: 4, five: 5,
   six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
@@ -290,6 +352,9 @@ export function parseOrder(text = "", options = {}) {
     reservation: parseReservation(text),
     stock: stockCheck(items),
     pivot: pivotProposal(items),
+    modifiers: parseModifiers(text),
+    split: parseSplit(text, items),
+    eta: kitchenEta(items, options.queueOrders || 0),
   };
 }
 
@@ -323,6 +388,9 @@ export function buildReply(parsed) {
     parts.push("Talk yes or press 1 if that price work. Talk no or press 2 for callback.");
     return parts.join(" ");
   }
+  if (parsed.modifiers?.readBack) parts.push(parsed.modifiers.readBack);
+  if (parsed.split) parts.push(`Split for ${parsed.split.people} people na ${parsed.split.shares.map((share) => money(share)).join(", ")} naira. ${parsed.split.note}`);
+  if (parsed.eta?.ok) parts.push(`Pickup estimate na ${parsed.eta.label.toLowerCase()}. ${parsed.eta.action}`);
   parts.push(spokenSummary(parsed));
   return parts.join(" ");
 }
@@ -445,3 +513,63 @@ export function repromptReply(attempt = 1, pidgin = true) {
     ? "Abeg, I no catch that one. Talk yes or press 1 to confirm. Talk no or press 2 for callback. You fit still correct the order."
     : "Sorry, I did not catch that. Say yes or press 1 to confirm. Say no or press 2 for a callback. You can also correct the order.";
 }
+
+const ALLERGENS = [
+  { id: "groundnut", label: "groundnut or peanut", words: ["groundnut", "peanut", "peanuts"] },
+  { id: "shellfish", label: "shellfish", words: ["shellfish", "prawn", "shrimp", "crayfish"] },
+  { id: "egg", label: "egg", words: ["egg allergy", "allergic to egg", "no egg because allergy"] },
+  { id: "milk", label: "milk", words: ["milk allergy", "allergic to milk", "lactose"] },
+  { id: "soy", label: "soy", words: ["soy allergy", "allergic to soy"] },
+];
+export function allergyGuard(text = "") {
+  const t = String(text || "").toLowerCase();
+  const hits = ALLERGENS.filter((a) => a.words.some((w) => t.includes(w)));
+  const allergyMentioned = /allerg|groundnut|peanut|shellfish|prawn|shrimp|crayfish|lactose/.test(t);
+  if (!allergyMentioned) return { flagged: false, allergens: [], action: "No allergy mentioned. Normal read back applies.", kitchenFlag: null };
+  const labels = hits.length ? hits.map((h) => h.label) : ["allergy mentioned, item not named"];
+  return {
+    flagged: true,
+    allergens: labels,
+    kitchenFlag: "ALLERGY: " + labels.join(", ") + ". Confirm ingredients with Mama T before cooking.",
+    readBack: "I hear allergy: " + labels.join(", ") + ". I go flag am for kitchen and Mama T go confirm ingredients before cooking. I no fit promise allergen free from phone.",
+    action: "Read the allergy back, flag the slip, and wait for kitchen confirmation. Never promise allergen free on a call.",
+  };
+}
+export function groupOrderMerger(orders = []) {
+  const list = Array.isArray(orders) ? orders.filter(Boolean) : [];
+  const byId = new Map();
+  let total = 0;
+  for (const order of list) {
+    for (const item of order.items || []) {
+      const qty = Number(item.qty) || 0;
+      if (!item.id || qty <= 0) continue;
+      const price = Number(item.price ?? menuItem(item.id)?.price ?? 0);
+      const prev = byId.get(item.id) || { id: item.id, name: item.name || menuItem(item.id)?.name || item.id, qty: 0, price, total: 0 };
+      prev.qty += qty; prev.total += qty * price;
+      byId.set(item.id, prev);
+      total += qty * price;
+    }
+  }
+  const items = [...byId.values()].sort((a, b) => b.qty - a.qty);
+  const people = Math.max(1, list.length);
+  return {
+    ok: items.length > 0,
+    people,
+    items,
+    total,
+    shares: splitBill([{ total }], people).shares,
+    kitchenTicket: items.map((i) => i.qty + " x " + i.name).join(", ") || "No items yet.",
+    note: "Merged from " + people + " caller slip" + (people === 1 ? "" : "s") + ". Shares add back to the total exactly. Kitchen still waits for one yes on the merged total.",
+  };
+}
+export function missedCallValue(calls = [], now = Date.now()) {
+  const queue = callbackQueue(calls, now);
+  const valueAtRisk = queue.reduce((a, c) => a + (Number(c.total) || 0), 0);
+  return {
+    waiting: queue.length,
+    valueAtRiskNaira: valueAtRisk,
+    firstCall: queue[0] ? { caller: queue[0].caller, script: queue[0].script } : null,
+    note: "Seeded or counter slips only. This is order value waiting on a callback, not money earned and not a live call claim.",
+  };
+}
+

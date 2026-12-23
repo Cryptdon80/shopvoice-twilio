@@ -9,7 +9,8 @@
     "test": "node --test",
     "benchmark:asr": "node -e \"import('./src/asr-benchmark.js').then((m) => console.log(JSON.stringify(m.runSyntheticAsrBenchmark(), null, 2)))\"",
     "benchmark:noise": "node -e \"import('./src/noise-benchmark.js').then((m) => { const { rows, ...summary } = m.runNoiseBenchmark(); console.log(JSON.stringify(summary, null, 2)); })\"",
-    "check:live": "node scripts/check-live-readiness.js"
+    "check:live": "node scripts/check-live-readiness.js",
+    "verify:counts": "node scripts/write-verified.js"
   },
   "type": "module",
   "version": "0.1.0"

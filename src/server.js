@@ -16,6 +16,10 @@ import {
   repromptReply,
   revisedReply,
   spokenSummary,
+  allergyGuard,
+  groupOrderMerger,
+  missedCallValue,
+  parseOrder as parseOrderForCycle,
 } from "./orders.js";
 import {
   CHANNEL_LABELS,
@@ -424,6 +428,21 @@ export const server = http.createServer(async (req, res) => {
       return sendJson(res, { ok: true, session: sessions.issue(phoneSession(result.phone, result.channel)) });
     }
 
+
+    if (url.pathname === "/api/cycle" && req.method === "POST") {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      const phrase = String(body.phrase || "Two jollof, one cold zobo. My pikin get groundnut allergy abeg.");
+      const slips = [parseOrderForCycle(phrase), parseOrderForCycle("One jollof and one cold zobo")];
+      return sendJson(res, {
+        allergy: allergyGuard(phrase),
+        group: groupOrderMerger(slips),
+        missed: missedCallValue([
+          { caller: "Demo caller A", status: "missed", total: 7800, at: Date.now() - 12 * 60000 },
+          { caller: "Demo caller B", status: "Needs callback", total: 3500, at: Date.now() - 4 * 60000 },
+        ]),
+        note: "Seeded demo slips. No live Twilio number is claimed and no real caller is contacted.",
+      });
+    }
     if (url.pathname === "/api/simulate" && req.method === "POST") {
       const input = JSON.parse((await readBody(req)) || "{}");
       const text = String(input.text || "").slice(0, 500);
@@ -699,7 +718,7 @@ export const server = http.createServer(async (req, res) => {
 
     const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html", "/monitor": "monitor.html", "/readiness": "readiness.html", "/proof": "proof.html" };
     const file = routes[url.pathname] || url.pathname.slice(1);
-    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "monitor.html", "readiness.html", "proof.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
+    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "monitor.html", "readiness.html", "proof.html", "app.js", "style.css", "logo.svg", "llms.txt", "verified.json", "motion.css", "motion.js", "sleek-3d.css", "sleek-3d.js", "images/jollof-rice.jpg"].includes(file)) {
       return send(res, "text/plain", "Not found", 404);
     }
     const types = {
@@ -707,6 +726,8 @@ export const server = http.createServer(async (req, res) => {
       ".js": "text/javascript",
       ".svg": "image/svg+xml",
       ".txt": "text/plain; charset=utf-8",
+      ".json": "application/json",
+      ".jpg": "image/jpeg",
     };
     const type = types[path.extname(file)] || "text/html";
     return send(res, type, fs.readFileSync(path.join(publicDir, file)));

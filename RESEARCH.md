@@ -72,3 +72,8 @@ Applied here, honestly:
 - A recorded backup demo with the live call in the first 15 seconds.
 - Public GitHub repository with the licence visible at the top.
 - Screenshots from the final deployed build, checked on phone and desktop.
+
+## Super build research, 2026-12-23
+- Restaurant voice AI comparisons stress full orders with modifiers into POS, missed call recovery, language fit and accuracy on the actual menu: https://www.masalavoice.com/best-ai-phone-answering-for-restaurants
+- Kea and landscape coverage stress modifier accuracy, latency, concurrent calls and missed call revenue: https://kea.ai/resources/best-ai-phone-system-restaurants-2026 and https://aiphoneordering.com/t/restaurant-voice-ai-landscape
+- ShopVoice response, original for Mama T Kitchen: modifier guard read back with no invented price, exact split bill shares, missed call callback queue with script, kitchen ETA range with keep am offer when loaded. Nigerian menu only as in src/orders.js. No live Twilio number is claimed.

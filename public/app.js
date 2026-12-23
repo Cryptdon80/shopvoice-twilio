@@ -57,7 +57,8 @@ function paintSignedInNav() {
   const who = session.name || session.email || session.phone || session.shop || "Signed in";
   const short = String(who).split("@")[0].slice(0, 18);
   document.querySelectorAll('a[href="/signin"]').forEach((link) => {
-    link.textContent = session.role === "demo" ? "Demo shop" : `Signed in · ${short}`;
+    const label = session.role === "demo" ? "Demo shop" : `Signed in · ${short}`;
+    link.innerHTML = `<span>${label.replace(/[<>&"]/g, "")}</span><span class="menu-arrow" aria-hidden="true">&#8594;</span>`;
     link.href = "/counter";
     link.classList.add("signedin");
     link.title = session.label || "Signed in";
@@ -790,34 +791,46 @@ async function loadReport() {
   } catch { /* counter still works without the report panel */ }
 }
 
-/* Sleek creative: animated counters + gentle parallax tilt. */
+/* Verified counters. The real values are baked into the HTML, so the
+   page never shows a misleading 0 while waiting on script, an observer,
+   or an API. This paints the final value at once, then refreshes the
+   test and menu counts from the static verified.json beside the page.
+   Any fetch failure, bad shape, or zero keeps the baked values. */
 function startCounters() {
   const els = document.querySelectorAll("[data-count]");
   if (!els.length) return;
   const paint = (el, value) => {
     el.textContent = (el.dataset.prefix || "") + Math.round(value).toLocaleString("en-NG");
   };
-  if (reducedMotion.matches || !("IntersectionObserver" in window)) {
-    els.forEach((el) => paint(el, Number(el.dataset.count)));
-    return;
-  }
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      observer.unobserve(entry.target);
-      const el = entry.target;
-      const target = Number(el.dataset.count);
-      const start = performance.now();
-      const duration = 1300;
-      const step = (now) => {
-        const t = Math.min((now - start) / duration, 1);
-        paint(el, target * (1 - Math.pow(1 - t, 3)));
-        if (t < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    });
-  }, { threshold: 0.5 });
-  els.forEach((el) => observer.observe(el));
+  els.forEach((el) => {
+    const target = Number(el.dataset.count);
+    if (Number.isFinite(target) && target > 0) paint(el, target);
+  });
+  const testsEl = document.querySelector('[data-verified="tests"]');
+  if (!testsEl || typeof fetch !== "function") return;
+  fetch(new URL("verified.json", location.href), { cache: "no-cache" })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      const passing = Number(data?.tests?.passing);
+      const total = Number(data?.tests?.total);
+      const menuItems = Number(data?.menu?.items);
+      if (!Number.isFinite(passing) || passing <= 0) return;
+      if (!Number.isFinite(total) || total < passing) return;
+      paint(testsEl, passing);
+      testsEl.dataset.count = String(passing);
+      const totalEl = document.querySelector('[data-verified="tests-total"]');
+      if (totalEl) totalEl.textContent = String(total);
+      const labelEl = document.querySelector('[data-verified="tests-label"]');
+      if (labelEl && data.verifiedOnLabel) labelEl.textContent = `tests passing, verified ${data.verifiedOnLabel}`;
+      const lineEl = document.querySelector('[data-verified="tests-line"]');
+      if (lineEl && data.verifiedOnLabel) lineEl.textContent = `${passing} of ${total} tests passing, verified ${data.verifiedOnLabel} with npm test.`;
+      const menuEl = document.querySelector('[data-verified="menu"]');
+      if (menuEl && Number.isFinite(menuItems) && menuItems > 0) {
+        paint(menuEl, menuItems);
+        menuEl.dataset.count = String(menuItems);
+      }
+    })
+    .catch(() => { /* baked values stay, never zero */ });
 }
 
 function startParallax() {
@@ -1201,3 +1214,25 @@ async function paintLiveConfigChecks() {
   }
 }
 paintLiveConfigChecks();
+
+/* Super counter: seeded missed call recovery demo. Ranking mirrors
+   callbackQueue in src/orders.js. No real caller is contacted. */
+(function superCallbackDemo() {
+  const btn = document.querySelector("#super-callback-demo");
+  const out = document.querySelector("#super-callback-out");
+  if (!btn || !out) return;
+  btn.addEventListener("click", () => {
+    const now = Date.now();
+    const calls = [
+      { caller: "Demo caller A", status: "missed", total: 3500, at: now - 12 * 60000 },
+      { caller: "Demo caller B", status: "Needs callback", total: 7800, at: now - 4 * 60000 },
+      { caller: "Demo caller C", status: "unclear", total: 0, at: now - 30 * 60000 },
+    ].map((call) => {
+      const age = Math.round((now - call.at) / 60000);
+      const score = age * 2 + Math.min(60, Math.round(call.total / 500)) + (call.status === "Needs callback" ? 20 : 0);
+      return { ...call, age, score };
+    }).sort((a, b) => b.score - a.score);
+    out.textContent = calls.map((call, i) => `${i + 1}. ${call.caller}, ${call.status}, waited ${call.age} min, priority ${call.score}`).join(" · ") + ". First script: Hello, na Mama T Kitchen dey call back. Abeg talk the order again make we confirm total before cooking.";
+  });
+})();
+

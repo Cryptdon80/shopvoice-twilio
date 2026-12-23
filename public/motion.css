@@ -1,0 +1,27 @@
+/* Motion layer: live feel, product specific, reduced motion safe. */
+:root{--motion-accent:#ea580c}
+.motion-ticker{overflow:hidden;width:100%;max-width:100vw;background:var(--motion-accent);color:#fff;font:600 13px/1.4 system-ui,sans-serif;letter-spacing:.02em}
+.motion-ticker-track{display:flex;gap:0;width:max-content;animation:motion-marquee 26s linear infinite}
+.motion-ticker:hover .motion-ticker-track{animation-play-state:paused}
+.motion-ticker span{display:inline-flex;align-items:center;gap:10px;padding:9px 22px;white-space:nowrap}
+.motion-ticker i{width:7px;height:7px;border-radius:50%;background:#fff;flex:none;animation:motion-pulse 1.6s ease-in-out infinite}
+@keyframes motion-marquee{to{transform:translateX(-50%)}}
+@keyframes motion-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.7);opacity:.55}}
+@keyframes motion-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
+@keyframes motion-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes motion-sheen{to{background-position:200% 0}}
+.motion-caret{display:inline-block;width:.09em;height:.82em;margin-left:.08em;background:var(--motion-accent);vertical-align:-.08em;animation:motion-caret 1.05s steps(1) infinite}
+.motion-reveal{opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.8,.2,1)}
+.motion-reveal.motion-in{opacity:1;transform:none}
+a svg,button svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+a:hover svg,button:hover svg{transform:translateY(-2px) rotate(-4deg) scale(1.08)}
+[class*="icon"] svg,[class*="logo"] svg{animation:motion-float 4.5s ease-in-out infinite}
+button,a[class*="btn"],a[class*="cta"]{transition:transform .15s ease,box-shadow .25s ease}
+button:active,a[class*="btn"]:active,a[class*="cta"]:active{transform:scale(.97)}
+.motion-ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.22;pointer-events:none;transform:scale(0);animation:motion-rip .55s ease-out forwards}
+@keyframes motion-rip{to{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+ .motion-ticker-track,.motion-ticker i,.motion-caret,[class*="icon"] svg,[class*="logo"] svg{animation:none!important}
+ .motion-reveal{opacity:1;transform:none;transition:none}
+ a svg,button svg,button,a[class*="btn"],a[class*="cta"]{transition:none}
+}

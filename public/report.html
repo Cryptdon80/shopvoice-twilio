@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-sleek="voice" data-mechanism="landbook">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,14 +8,18 @@
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
   <script>document.documentElement.classList.add("js");</script>
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="/sleek-3d.css"><style>:root{--sleek-accent:#ff7a45}</style><link rel="stylesheet" href="/fintech.css">
+<link rel="stylesheet" href="nav-variety.css">
+<link rel="stylesheet" href="mechanism.css">
 </head>
 <body data-page="report">
   <header class="topbar">
     <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
-    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report" aria-current="page" class="active">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
-    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report" aria-current="page" class="active">Report</a><a href="/menu">Menu</a><a href="/proof">Proof</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="burger-lines" d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="burger-x" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
-  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report" aria-current="page" class="active">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/"><span>Home</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/#cycle-tools"><span>Allergy guard</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/order"><span>Order</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/counter"><span>Counter</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/monitor"><span>Monitor</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/report" aria-current="page" class="active"><span>Report</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/menu"><span>Menu</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/proof"><span>Proof</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/signin"><span>Sign in</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
   <main id="top">
 <section class="pagehero reveal"><p class="proofpill"><span class="dot"></span>OWNER REPORT · CLOSE OF DAY</p><h1>Mama T,<br>na your day be this.</h1><p class="highlight"><mark>Money. Callbacks. Stock. One breath.</mark></p><p class="sub">The report is built from the same counter slips the kitchen worked. Seeded demo day is labelled.</p><span class="pagebadge">Live from counter slips</span></section>
 <section class="report reveal" id="report" aria-labelledby="report-title">
@@ -42,5 +46,7 @@
   </main>
   <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Simulated calls use the same parser as the Twilio webhook.</span></footer>
   <script src="/app.js"></script>
+<script src="motion.js" defer></script>
+<script src="/sleek-3d.js" defer></script><script src="nav-variety.js" data-mech="revolut" data-cta="Order now" defer></script>
 </body>
 </html>

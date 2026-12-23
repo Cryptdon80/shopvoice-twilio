@@ -1,0 +1,36 @@
+/* Web3 design library layer: klarna mechanism only, no copied layout, art, text or branding. See WEB3-DESIGN-LIBRARY.md */
+:root{--w3-a:#db2777;--w3-b:#f9a8d4}
+body{position:relative}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:linear-gradient(115deg,rgba(249,168,212,.45),rgba(255,255,255,0) 60%)}
+body>*{position:relative;z-index:1}
+h1{font-weight:850;letter-spacing:-.02em}
+[class*=card]{box-shadow:0 18px 40px rgba(219,39,119,.18)}
+a:focus-visible,button:focus-visible{outline:3px solid #f9a8d4;outline-offset:2px}
+
+@media(min-width:900px){
+ body.nav-mech-fetch .desk-nav-varied,body.nav-mech-olas .desk-nav-varied,body.nav-mech-phantom .desk-nav-varied{margin-left:auto;margin-right:auto}
+ body.nav-mech-virtuals .desk-nav-varied{background:rgba(4,47,46,.55);border:1px solid rgba(45,212,191,.4);border-radius:999px;padding:4px;margin-left:auto;margin-right:auto}
+ body.nav-mech-hyperliquid .desk-nav-varied{background:rgba(255,255,255,.85);border:1px solid rgba(15,118,110,.25);border-radius:999px;padding:4px;box-shadow:0 10px 30px rgba(15,118,110,.18)}
+ body.nav-mech-uniswap .desk-nav-varied{margin-left:auto;margin-right:auto;background:rgba(255,255,255,.8);border-radius:999px;padding:4px}
+ body.nav-mech-hfspaces .desk-nav-varied a{border-radius:8px}
+ .desk-nav-varied .dnv-cta{background:var(--w3-a)!important;color:#fff!important}
+ body.nav-mech-inter .dnv-cta,body.nav-mech-aave .dnv-cta,body.nav-mech-circle .dnv-cta{background:#111!important}
+ body.nav-mech-hyperliquid .dnv-cta{background:#5eead4!important;color:#042f2e!important}
+ body.nav-mech-klarna .dnv-cta{background:#17120f!important}
+}
+@media(max-width:899px){
+ body.nav-mech-fetch .nav-panel-varied,body.nav-mech-alchemy .nav-panel-varied{left:12px!important;right:12px!important;width:auto!important;top:70px!important;border-radius:20px!important}
+ body.nav-mech-circle .nav-panel-varied,body.nav-mech-airwallex .nav-panel-varied{right:0!important;left:auto!important;width:min(86vw,360px)!important;height:100dvh!important;top:0!important;border-radius:24px 0 0 24px!important}
+ body.nav-mech-sui .nav-panel-varied{left:12px!important;right:12px!important;width:auto!important;top:auto!important;bottom:12px!important;border-radius:24px!important;max-height:78dvh!important}
+ body.nav-mech-klarna .nav-panel-varied{left:0!important;right:0!important;width:100%!important;top:auto!important;bottom:0!important;border-radius:26px 26px 0 0!important;max-height:82dvh!important}
+ body.nav-mech-olas .nav-panel-varied,body.nav-mech-phantom .nav-panel-varied{inset:0!important;width:100%!important;height:100dvh!important;border-radius:0!important}
+ body.nav-mech-virtuals .nav-panel-varied{left:0!important;right:auto!important;width:min(84vw,340px)!important;height:100dvh!important;top:0!important;border-radius:0 20px 20px 0!important}
+ body.nav-mech-hfspaces .nav-panel-varied{left:10px!important;right:10px!important;width:auto!important;top:64px!important;border-radius:12px!important}
+ body.nav-mech-hyperliquid .nav-panel-varied{left:16px!important;right:16px!important;width:auto!important;top:76px!important;border-radius:999px!important;text-align:center}
+ body.nav-mech-aave .nav-panel-varied{left:16px!important;right:16px!important;width:auto!important;top:76px!important;border-radius:18px!important}
+ body.nav-mech-optimism .nav-panel-varied{left:0!important;right:0!important;width:100%!important;top:56px!important;border-radius:0 0 20px 20px!important}
+ body.nav-mech-inter .nav-panel-varied{inset:0!important;width:100%!important;height:100dvh!important;background:#facc15!important;color:#111!important}
+ body.nav-mech-uniswap .nav-panel-varied{left:12px!important;right:12px!important;width:auto!important;top:auto!important;bottom:12px!important;border-radius:24px!important;max-height:78dvh!important}
+}
+@media(prefers-reduced-motion:reduce){[class*=card]{transform:none!important;transition:none!important}}
+@media(min-width:900px){.desk,.desktop-nav{display:none!important}.desk-nav-varied{flex-wrap:nowrap;max-width:100%}.desk-nav-varied .dnv-cta{white-space:nowrap}}

@@ -1,0 +1,14 @@
+
+/* Landbook Metafi mechanism: cream field, framed product window. Own identity only. */
+:root{--mech:#175c4c}
+body{background:linear-gradient(180deg,#f6ead2 0,#f6ead2 560px,#fffaf0 561px,#ffffff 100%)}
+header{max-width:1180px;margin-inline:auto;background:transparent!important;border-bottom:0!important;box-shadow:none!important}
+main>section:first-of-type,section:first-of-type{max-width:1180px;margin-inline:auto;padding:72px 24px 56px;text-align:center}
+h1{max-width:780px;margin-inline:auto;letter-spacing:-.02em;color:#123f34}
+[class*=card],[class*=panel],[class*=dashboard]{border-radius:18px;box-shadow:0 24px 60px rgba(23,92,76,.16)}
+button,[class*=btn],[class*=cta]{border-radius:999px}
+@media(max-width:640px){main>section:first-of-type,section:first-of-type{padding:40px 18px 36px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header button,header a{white-space:nowrap}
+header{flex-wrap:wrap;gap:12px}

@@ -52,6 +52,8 @@ npm start
 npm test
 ```
 
+Verified counts: the homepage hero shows the real test count and menu size, baked into the HTML and mirrored in `public/verified.json` with the verification date, so a static host with no API and no script never shows a misleading zero. Regenerate both after changing tests or the menu with `npm run verify:counts`, which runs the full suite, refuses to publish a failing or zero count, and patches the baked numbers. The homepage Proof of Functionality section states the three states plainly: implemented and tested (order flow, confirmation before cooking, menu pricing), demo and simulator (telephony simulator, synthetic ASR), and not yet (live Twilio number end to end, real WhatsApp code).
+
 The dashboard includes one seeded demo order, labelled as seeded. The **Simulate call** button and example phrases run the same order parser as the phone webhook. They are not presented as live calls.
 
 ## Deploy (GitHub ready)
@@ -203,3 +205,13 @@ The monitor ends with a telephony debug panel in `src/telephony-debug.js`, also 
 ## Payment settlement sandbox, prepared not live
 
 Settlement is prepared in `src/payment-settlement.js`, separate from the payment link message. A confirmed order gets a sandbox reference hashed from tenant, order and amount, shown on every counter slip. Simulate sandbox webhook posts a simulated `payment.success` event to `POST /api/payment/sandbox/webhook`, session guarded and tenant scoped, and the slip reads PAID in sandbox only, not live money. The sandbox refuses payloads claiming live, settles only on an exact reference, amount in kobo and currency match, replays duplicates without settling twice, records failures, and settles nothing on a mismatch or unknown reference. No payment provider, checkout, card or bank is connected, and the sandbox verifies no signature because it holds no provider secret. Live settlement needs provider test mode, a signature verified webhook endpoint, durable reconciliation, one test payment proven end to end, and owner KYC before live keys.
+
+## Super counter rules
+Modifier guard, exact split bill, missed call callback queue and kitchen ETA range. Nigerian menu only. No live Twilio number is claimed. Hero stays: Mama T is cooking. The phone keeps ringing.
+
+## Menu button X state, 2026-12-23
+The mobile menu button on all nine pages now shows hamburger lines when the menu is closed and a clear X when it is open, in the same button and svg box so nothing shifts. The icon is keyed off aria-expanded, which setMenu updates on every open and close path (button tap, link tap, Escape, resize to desktop), and the label flips between Open menu and Close menu. Verified counts regenerated with npm run verify:counts: 126 of 126 tests passing, 9 menu items. Phone proof in screenshots/menu-x-open-390.png. Not deployed.
+
+## Super feature cycle, 23 Dec 2026
+
+Allergy guard, group order merger and missed call value added, served at POST /api/cycle. Seeded demo, no live number claimed. See RESEARCH-CYCLE-2026-12-23.md for rubric, competitors, honest limits and writeup notes.
