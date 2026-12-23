@@ -86,6 +86,16 @@
         </ul>
       </div>
 
+      <div class="checkcard" id="asr-benchmark">
+        <h3>Synthetic ASR benchmark, labelled synthetic</h3>
+        <ul>
+          <li>24 hand written Nigerian and Pidgin mishearing lines. Not live Twilio calls, not real caller recordings.</li>
+          <li>Word error rate before menu aware normalization: 60.8%. After normalization: 6.3%. Exact menu items and totals: 24 of 24. Ambiguous controls correctly unpriced: 5 of 5.</li>
+          <li>Reproduce with <code>npm run benchmark:asr</code> or <code>GET /api/asr/benchmark</code>. Full method in <code>docs/asr-benchmark.md</code>.</li>
+          <li>A real WER claim still needs consented recordings from real Nigerian callers through the actual Twilio speech path.</li>
+        </ul>
+      </div>
+
       <h2>Honest claim rules</h2>
       <ul>
         <li>No live number claim until a real call from an outside phone completes the full order loop.</li>

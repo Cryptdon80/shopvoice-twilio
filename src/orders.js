@@ -369,7 +369,15 @@ export function isConfirmation(text = "", digits = "") {
 
 export function receiptText(order) {
   if (!order.items?.length) return "ShopVoice could not read this order. The shop will call back.";
-  const lines = order.items.map((item) => `${item.qty} x ${item.name}: ₦${item.total.toLocaleString("en-NG")}`);
+  // Nigerian counter wording on the receipt too: swallow with efo
+  // riro is never counted like a bottle, amala comes in wraps.
+  const lines = order.items.map((item) => {
+    if (item.id === "amala" || item.id === "egusi" || item.id === "efo") {
+      const label = spokenItem(item);
+      return `${label.charAt(0).toUpperCase()}${label.slice(1)}: ₦${item.total.toLocaleString("en-NG")}`;
+    }
+    return `${item.qty} x ${item.name}: ₦${item.total.toLocaleString("en-NG")}`;
+  });
   const notes = [];
   if (order.usual) notes.push(`Usual memory: ${order.usual.label}, ${order.usual.visits} demo visits`);
   if (order.reservation) notes.push(`Keep am reservation: pickup ${order.reservation.pickupTime}`);

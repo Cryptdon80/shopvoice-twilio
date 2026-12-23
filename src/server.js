@@ -31,7 +31,15 @@ import {
   phoneSession,
   verifyChallenge,
 } from "./auth.js";
-import { sendWhatsAppReceipt, whatsappReceiptState, whatsappSenderConfigured } from "./receipt.js";
+import { whatsappReceiptState, whatsappSenderConfigured } from "./receipt.js";
+import { createReceiptDispatcher } from "./receipt-dispatch.js";
+import { runSyntheticAsrBenchmark } from "./asr-benchmark.js";
+import {
+  applyCallDrop,
+  callEventFingerprint,
+  createCallSessionStore,
+  isTerminalCallStatus,
+} from "./call-session.js";
 import { corsHeaders } from "./cors.js";
 import { acceptRelayEvent, buildRelaySession } from "./monitor.js";
 import { firebaseConfigured, firebaseWebConfig, verifyFirebaseIdToken } from "./firebase.js";
@@ -73,7 +81,13 @@ let orders = [
     total: 9200, status: "Ready", confirmed: true, source: "Seeded demo day", tenantId: DEMO_TENANT_ID, whatsappOptIn: false, time: "Earlier today",
   },
 ];
-const pendingByCall = new Map();
+// One session per CallSid. Webhook retries return the recorded
+// outcome for the same slip, and a terminal status callback closes
+// an unconfirmed slip as Needs callback. See src/call-session.js.
+const callSessions = createCallSessionStore();
+// Shared external receipt dispatcher, so concurrent owner presses
+// for the same exact receipt coalesce into one dispatch.
+const receiptDispatcher = createReceiptDispatcher();
 const authChallenges = new Map();
 // Issued sessions live server side with one tenant each. Restart clears
 // them, so an old browser token stops working instead of becoming a
@@ -102,7 +116,10 @@ function tenantOrders(tenantId) {
 // receipt state: exact message, prepared not sent until a sender is
 // configured and the caller opted in. See src/receipt.js.
 function publicOrder(order) {
-  return { ...order, receiptDelivery: whatsappReceiptState(order) };
+  // Caller number, CallSid and raw dispatch internals never leave the
+  // server. The receipt summary carries status and attempts only.
+  const { callerPhone, callSid, receiptDispatch, ...safe } = order;
+  return { ...safe, receiptDelivery: whatsappReceiptState(order) };
 }
 
 // Code delivery. Twilio Verify sends the same code by WhatsApp, SMS, or
@@ -161,7 +178,9 @@ function createOrder({ caller, text, source, tenantId = DEMO_TENANT_ID, whatsapp
     tenantId,
     whatsappOptIn: whatsappOptIn === true,
     callerPhone: /^\+[1-9]\d{7,14}$/.test(String(caller || "")) ? String(caller) : null,
-    caller: caller || "Phone caller",
+    // Display name only. A real caller number is masked on the slip
+    // and kept server side for receipt dispatch, never listed raw.
+    caller: /^\+[1-9]\d{7,14}$/.test(String(caller || "")) ? maskPhone(caller) : caller || "Phone caller",
     text,
     items: parsed.items,
     total: parsed.total,
@@ -181,7 +200,16 @@ function createOrder({ caller, text, source, tenantId = DEMO_TENANT_ID, whatsapp
   if (parsed.bargain?.accepted) order.total = parsed.bargain.counter;
   order.receipt = receiptText(order);
   orders.unshift(order);
-  orders = orders.slice(0, 50);
+  // Cap per tenant, not globally, so one busy shop cannot push
+  // another shop slips out of memory.
+  const keptPerTenant = new Map();
+  orders = orders.filter((entry) => {
+    const key = entry.tenantId || DEMO_TENANT_ID;
+    const kept = keptPerTenant.get(key) || 0;
+    if (kept >= 50) return false;
+    keptPerTenant.set(key, kept + 1);
+    return true;
+  });
   return { order, parsed };
 }
 
@@ -220,6 +248,12 @@ export const server = http.createServer(async (req, res) => {
       return sendJson(res, { ok: true, service: "ShopVoice", orders: orders.length });
     }
     if (url.pathname === "/api/menu") return sendJson(res, MENU);
+    if (url.pathname === "/api/asr/benchmark") {
+      // Synthetic Nigerian ASR benchmark. Hand written mishearings,
+      // labelled as such in every field that matters. No live Twilio
+      // number and no real caller recording sits behind these numbers.
+      return sendJson(res, runSyntheticAsrBenchmark());
+    }
     if (url.pathname === "/api/orders") {
       const guard = guardOrReply(req, res);
       if (!guard) return;
@@ -404,17 +438,24 @@ export const server = http.createServer(async (req, res) => {
       if (!order) return sendJson(res, { error: "Order not found" }, 404);
       const guard = guardOrReply(req, res, { action: "write", tenantId: order.tenantId || DEMO_TENANT_ID });
       if (!guard) return;
-      // Refuses with the exact prepared message and reason until a
-      // WhatsApp sender is configured and the caller opted in. Only an
-      // explicit owner press on a ready receipt reaches Twilio.
-      const result = await sendWhatsAppReceipt(order);
+      // External dispatch, honest by construction. Refuses with the
+      // exact prepared message and reason until a WhatsApp sender is
+      // configured and the caller opted in. A repeat press for the
+      // same exact receipt returns the recorded SID and dispatches
+      // nothing. Failure stays Prepared, not sent, and may be retried.
+      const result = await receiptDispatcher.dispatch(order);
       if (!result.ok) return sendJson(res, { ...result, order: publicOrder(order) }, 409);
-      order.receiptMessageSid = result.messageSid;
-      order.receiptSentAt = new Date().toISOString();
+      order.receipt = receiptText(order);
       return sendJson(res, { ...result, order: publicOrder(order) });
     }
 
     if (url.pathname === "/twilio/voice") {
+      // Greeting only. No slip is created here, so a retried voice
+      // webhook can never duplicate an order. The session records
+      // that this CallSid was greeted.
+      const params = req.method === "POST" ? new URLSearchParams(await readBody(req)) : new URLSearchParams();
+      const callSid = params.get("CallSid") || url.searchParams.get("CallSid") || "";
+      if (callSid) callSessions.start(callSid, { caller: params.get("From") || "Phone caller" });
       return send(res, "text/xml", twiml(gather("/twilio/order", "Welcome to Mama T Kitchen. Wetin you wan order today? You fit talk anytime, I dey listen.")));
     }
 
@@ -423,10 +464,29 @@ export const server = http.createServer(async (req, res) => {
       const callSid = params.get("CallSid") || `call-${Date.now()}`;
       const speech = params.get("SpeechResult") || "";
       const confidence = Number(params.get("Confidence") || 1);
-      const prior = pendingByCall.get(callSid);
+      const session = callSessions.start(callSid, { caller: params.get("From") || "Phone caller" });
+
+      // Retry of the order webhook for a call that already has a
+      // slip: return the same readback, create nothing. This holds
+      // whether the slip is awaiting confirmation or already closed.
+      if (session.orderId) {
+        const existing = orders.find((item) => item.id === session.orderId);
+        if (existing && existing.status === "Awaiting confirmation") {
+          return send(res, "text/xml", twiml(gather("/twilio/confirm", buildReply({ ...existing, ok: existing.items.length > 0 }), true)));
+        }
+        if (existing) {
+          return send(res, "text/xml", twiml(`<Say>${escapeXml(session.outcome || confirmationReply(existing, existing.confirmed))}</Say>`));
+        }
+      }
+      if (session.outcome) {
+        return send(res, "text/xml", twiml(`<Say>${escapeXml(session.outcome)}</Say>`));
+      }
+
       const parsedPreview = parseOrder(speech, { caller: params.get("From") || "Phone caller" });
-      if ((!parsedPreview.ok || confidence < 0.35) && !prior?.orderAttempts) {
-        pendingByCall.set(callSid, { orderAttempts: 1 });
+      if ((!parsedPreview.ok || confidence < 0.35) && !session.orderAttempts) {
+        session.orderAttempts = 1;
+        session.stage = "reprompt_order";
+        callSessions.touch(session);
         return send(res, "text/xml", twiml(gather("/twilio/order", "Abeg, I no hear the order clear. Talk am like this: two jollof and one cold zobo.")));
       }
       const { order, parsed } = createOrder({
@@ -434,55 +494,111 @@ export const server = http.createServer(async (req, res) => {
         text: speech,
         source: "Twilio call",
       });
+      order.callSid = callSid;
+      session.orderId = order.id;
+      session.stage = parsed.ok ? "awaiting_confirmation" : "callback";
+      callSessions.touch(session);
       if (!parsed.ok) {
-        pendingByCall.delete(callSid);
-        return send(res, "text/xml", twiml(`<Say>${escapeXml(repromptReply(2, parsed.pidgin))}</Say>`));
+        session.outcome = repromptReply(2, parsed.pidgin);
+        return send(res, "text/xml", twiml(`<Say>${escapeXml(session.outcome)}</Say>`));
       }
-      pendingByCall.set(callSid, { orderId: order.id, confirmAttempts: 0 });
       return send(res, "text/xml", twiml(gather("/twilio/confirm", buildReply(parsed), true)));
     }
 
     if (url.pathname === "/twilio/confirm" && req.method === "POST") {
       const params = new URLSearchParams(await readBody(req));
       const callSid = params.get("CallSid") || "";
-      const pending = pendingByCall.get(callSid);
-      const order = orders.find((item) => item.id === pending?.orderId);
-      if (!order) {
-        pendingByCall.delete(callSid);
+      const session = callSessions.get(callSid);
+      const order = orders.find((item) => item.id === session?.orderId);
+      if (!session || !order) {
         return send(res, "text/xml", twiml("<Say>Sorry, I could not find that order. The shop will call you back.</Say>"));
       }
       const speech = params.get("SpeechResult") || "";
       const digits = params.get("Digits") || "";
+      // A retried confirmation webhook carries the same speech and
+      // digits. Return the recorded reply without applying the
+      // correction, confirmation or cancel a second time.
+      const fingerprint = callEventFingerprint(["confirm", speech, digits]);
+      // A closed call stays closed. Even a replay of an earlier
+      // correction gets the terminal outcome, never a fresh prompt
+      // that could resurrect a dropped or confirmed slip.
+      if (session.outcome && order.status !== "Awaiting confirmation") {
+        return send(res, "text/xml", twiml(`<Say>${escapeXml(session.outcome)}</Say>`));
+      }
+      const recorded = session.processedEvents.get(fingerprint);
+      if (recorded) return send(res, "text/xml", recorded);
+      const remember = (xml) => {
+        session.processedEvents.set(fingerprint, xml);
+        callSessions.touch(session);
+        return send(res, "text/xml", xml);
+      };
       const interruption = digits ? { type: "none" } : classifyInterruption(speech);
       if (interruption.type === "revise") {
         mergeRevision(order, interruption);
         order.text = `${order.text} | correction: ${speech}`;
         order.receipt = receiptText(order);
-        pending.confirmAttempts = 0;
-        return send(res, "text/xml", twiml(gather("/twilio/confirm", revisedReply(order), true)));
+        session.confirmAttempts = 0;
+        session.stage = "awaiting_confirmation";
+        return remember(twiml(gather("/twilio/confirm", revisedReply(order), true)));
       }
       if (interruption.type === "pause") {
-        return send(res, "text/xml", twiml(gather("/twilio/confirm", order.pidgin ? "No wahala, I dey wait. When you ready, talk yes or press 1. You fit correct the order too." : "No problem, I will wait. When ready, say yes or press 1. You can correct the order too.", true)));
+        return remember(twiml(gather("/twilio/confirm", order.pidgin ? "No wahala, I dey wait. When you ready, talk yes or press 1. You fit correct the order too." : "No problem, I will wait. When ready, say yes or press 1. You can correct the order too.", true)));
       }
       if (interruption.type === "cancel") {
-        pendingByCall.delete(callSid);
         order.status = "Cancelled"; order.confirmed = false; order.receipt = receiptText(order);
-        return send(res, "text/xml", twiml(`<Say>${escapeXml(confirmationReply(order, false))}</Say>`));
+        session.stage = "cancelled";
+        session.outcome = confirmationReply(order, false);
+        return remember(twiml(`<Say>${escapeXml(session.outcome)}</Say>`));
       }
       const confirmed = isConfirmation(speech, digits);
       if (confirmed === null) {
-        pending.confirmAttempts = (pending.confirmAttempts || 0) + 1;
-        order.confirmAttempts = pending.confirmAttempts;
-        if (pending.confirmAttempts >= 2) {
-          pendingByCall.delete(callSid);
+        session.confirmAttempts = (session.confirmAttempts || 0) + 1;
+        order.confirmAttempts = session.confirmAttempts;
+        if (session.confirmAttempts >= 2) {
           confirmOrder(order, false);
-          return send(res, "text/xml", twiml(`<Say>${escapeXml(repromptReply(2, order.pidgin))}</Say>`));
+          session.stage = "callback";
+          session.outcome = repromptReply(2, order.pidgin);
+          return remember(twiml(`<Say>${escapeXml(session.outcome)}</Say>`));
         }
-        return send(res, "text/xml", twiml(gather("/twilio/confirm", repromptReply(1, order.pidgin), true)));
+        return remember(twiml(gather("/twilio/confirm", repromptReply(1, order.pidgin), true)));
       }
-      pendingByCall.delete(callSid);
       confirmOrder(order, confirmed);
-      return send(res, "text/xml", twiml(`<Say>${escapeXml(confirmationReply(order, order.confirmed))}</Say>`));
+      session.stage = confirmed ? "confirmed" : "callback";
+      session.outcome = confirmationReply(order, order.confirmed);
+      return remember(twiml(`<Say>${escapeXml(session.outcome)}</Say>`));
+    }
+
+    if (url.pathname === "/twilio/status" && req.method === "POST") {
+      // Call status callback. A terminal status closes the call: an
+      // unconfirmed slip becomes Needs callback, a confirmed slip
+      // stays with the kitchen, and duplicates change nothing.
+      // Production must validate the Twilio signature before this
+      // CallSid is trusted. See docs/twilio-number-readiness.md.
+      const params = new URLSearchParams(await readBody(req));
+      const callSid = params.get("CallSid") || "";
+      const callStatus = params.get("CallStatus") || "";
+      const session = callSessions.get(callSid);
+      if (!session) {
+        return sendJson(res, { ok: true, recorded: false, reason: "Unknown call. Nothing changed." });
+      }
+      const order = orders.find((item) => item.id === session.orderId) || null;
+      const result = applyCallDrop(order, callStatus);
+      if (isTerminalCallStatus(callStatus)) {
+        session.stage = order?.confirmed ? "confirmed" : order?.status === "Cancelled" ? "cancelled" : "callback";
+        session.dropped = Boolean(order?.callDropped);
+        if (!session.outcome && order && !order.confirmed) {
+          session.outcome = "The call ended before confirmation, so the shop will call you back.";
+        }
+      }
+      callSessions.touch(session);
+      return sendJson(res, {
+        ok: true,
+        recorded: true,
+        callStatus: String(callStatus).toLowerCase(),
+        changed: result.changed,
+        reason: result.reason,
+        order: order ? { id: order.id, status: order.status, confirmed: order.confirmed } : null,
+      });
     }
 
     const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html", "/monitor": "monitor.html", "/readiness": "readiness.html" };

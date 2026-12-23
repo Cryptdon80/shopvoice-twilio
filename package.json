@@ -1,1 +1,14 @@
-{"engines":{"node":">=20"},"name":"shopvoice","private":true,"scripts":{"start":"node src/server.js","test":"node --test"},"type":"module","version":"0.1.0"}
+{
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "shopvoice",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "benchmark:asr": "node -e \"import('./src/asr-benchmark.js').then((m) => console.log(JSON.stringify(m.runSyntheticAsrBenchmark(), null, 2)))\""
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

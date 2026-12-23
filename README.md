@@ -75,7 +75,7 @@ Point a Twilio voice number webhook to:
 POST https://shopvoice-twilio.fly.dev/twilio/voice
 ```
 
-The handler gathers speech, sends the transcript to `/twilio/order`, reads the priced order back, then uses `/twilio/confirm` for a spoken yes or no, or keypad 1 or 2.
+The handler gathers speech, sends the transcript to `/twilio/order`, reads the priced order back, then uses `/twilio/confirm` for a spoken yes or no, or keypad 1 or 2. Point the number status callback at `POST /twilio/status` on the same host, so a dropped call closes its slip instead of leaving it hanging.
 
 Live call quality handling:
 
@@ -106,7 +106,7 @@ Full checklist: [docs/twilio-number-readiness.md](docs/twilio-number-readiness.m
 - The Vercel pages and Fly API are live, but no live Twilio number has been tested end to end. The webhook path above is ready to point a number at. Nothing here claims a real call has come through.
 - The counter screen opens with one seeded demo order, labelled Seeded demo. Simulated calls use the same parser as the webhook, but they are not live calls.
 - WhatsApp receipt preview shows the exact prepared message, labelled Prepared, not sent. Send stays disabled with the reason until a Twilio WhatsApp sender is configured, the caller opted in, and an owner is signed in. No receipt is claimed sent without a Twilio message SID.
-- Orders live in memory. A restart clears them back to the seeded demo orders. A real shop deployment needs a database.
+- Orders, call sessions and receipt dispatch attempt records live in memory. A restart clears them back to the seeded demo orders. A real shop deployment needs a database, a durable receipt outbox, and Twilio signature validation on every webhook before a CallSid or caller number is trusted.
 - Usual memory, stock levels and bargain floors are seeded demo data in code. A real shop sets them from its own menu and customer consent records.
 - Conversation Relay transport is not connected to a live number yet. The monitor is a labelled simulator with real tool calls, not a live call recording.
 
@@ -122,15 +122,21 @@ Research notes and the remaining proof checklist are in [RESEARCH.md](RESEARCH.m
 
 ## WhatsApp receipt, prepared not sent
 
-Every counter slip carries a WhatsApp receipt preview with the exact message that would be sent, a Prepared, not sent label, the opt in note, and a disabled send button with the reason. Sending needs all of: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_WHATSAPP_FROM` in `whatsapp:+234...` form on the API host, a recorded caller opt in with a real caller number, a confirmed order, and an owner session pressing send on `POST /api/orders/:id/receipt/send`. Outside the 24 hour WhatsApp window, set `TWILIO_WHATSAPP_CONTENT_SID` to an approved template and the exact receipt text goes as its first variable. Masked demo numbers are never messaged.
+Every counter slip carries a WhatsApp receipt preview with the exact message that would be sent, a Prepared, not sent label, the opt in note, the external dispatch state with attempt count, and a disabled send button with the reason. Dispatch itself is externalized in `src/receipt-dispatch.js`, behind an injectable transport, separate from the HTTP server and tenant guard. Concurrent owner presses for the same exact receipt coalesce into one dispatch, a repeat press after Twilio accepts returns the recorded message SID and dispatches nothing, and transport failure or a provider reply with no message SID stays Prepared, not sent, with retry allowed. The idempotency key is a hash of tenant, order and exact message. It never carries the caller number or any secret. Limit: the in flight guard and attempt record are in memory, so production needs a durable outbox row keyed by that idempotency key before dispatch. Sending needs all of: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_WHATSAPP_FROM` in `whatsapp:+234...` form on the API host, a recorded caller opt in with a real caller number, a confirmed order, and an owner session pressing send on `POST /api/orders/:id/receipt/send`. Outside the 24 hour WhatsApp window, set `TWILIO_WHATSAPP_CONTENT_SID` to an approved template and the exact receipt text goes as its first variable. Masked demo numbers are never messaged.
 
 ## Tenant guard
 
-Counter, Report and Monitor pages and their APIs require a server issued session. `GET /api/orders`, `GET /api/report` and the monitor APIs are tenant scoped. Working a slip and sending a receipt need an owner session for that tenant. The demo shop reads the labelled demo tenant only, read only, and cannot work slips or send receipts. Unauthenticated visitors get a clear sign in or demo path. Each phone or Google sign in maps to its own shop tenant from the verified identity. There is no shared owner code and no universal OTP. Caller simulation on the Order page stays open for judges and lands in the demo tenant unless a session is attached.
+Counter, Report and Monitor pages and their APIs require a server issued session. `GET /api/orders`, `GET /api/report` and the monitor APIs are tenant scoped. Working a slip and sending a receipt need an owner session for that tenant. The demo shop reads the labelled demo tenant only, read only, and cannot work slips or send receipts. Unauthenticated visitors get a clear sign in or demo path. Each phone or Google sign in maps to its own shop tenant from the verified identity. There is no shared owner code and no universal OTP. Caller simulation on the Order page stays open for judges and lands in the demo tenant unless a session is attached. Isolation is proven end to end in `test/tenant-isolation.test.js`: two owners land in different tenants, and owner B, the demo tenant and unauthenticated visitors cannot list, report, monitor, confirm, work or receipt owner A slip, even knowing its id. Real caller numbers are masked on slips and never leave the server in order payloads. Slip retention is capped per tenant, so one busy shop cannot push another shop slips out of memory.
 
-## ASR phonetic handling
+## ASR phonetic handling and synthetic benchmark
 
-Speech recognition mishearings for Nigerian dish names map back to menu words before pricing: a mala with ewe do, swallow with e go see, e forero, tu joloff, cold zo bo, do do, raps of amala, and close variants. Pidgin quantities wan, tu and tri count, and spoken press one or press two resolve like DTMF 1 and 2. Unknown or ambiguous speech, like plain rice or swallow with no soup named, is not guessed. It asks for clarification or becomes a callback, and prices always come from the menu, never from the caller.
+Speech recognition mishearings for Nigerian dish names map back to menu words before pricing: a mala with ewe do, swallow with e go see, e forero, tu joloff, cold zo bo, do do, raps of amala, and close variants. Pidgin quantities wan, tu and tri count, and spoken press one or press two resolve like DTMF 1 and 2. Unknown or ambiguous speech, like plain rice or swallow with no soup named, is not guessed. It asks for clarification or becomes a callback, and prices always come from the menu, never from the caller. Menu wording rule everywhere, voice, slip and receipt: swallow with efo riro is never counted as one efo riro, and amala is counted in wraps.
+
+Synthetic Nigerian ASR benchmark: 24 hand written mishearing lines, labelled synthetic, not live Twilio calls and not real caller recordings. Word error rate is 60.8% raw and 6.3% after menu aware normalization, with exact menu items and totals on 24 of 24 lines and 5 of 5 ambiguous controls correctly unpriced. Reproduce with `npm run benchmark:asr` or `GET /api/asr/benchmark`. Method, breakdown and limits are in [docs/asr-benchmark.md](docs/asr-benchmark.md). A real WER claim still needs consented recordings from real Nigerian callers through the actual Twilio speech path.
+
+## Call drop and webhook retry idempotency
+
+One call session per CallSid in `src/call-session.js`. A retried order webhook returns the same readback for the same slip and creates nothing. A retried correction, yes, no or cancel returns the recorded outcome without applying the change twice, so an add correction can never add twice. A terminal status callback to `POST /twilio/status` closes the call: an unconfirmed slip becomes Needs callback, a confirmed slip stays with the kitchen, a cancelled slip stays cancelled, and duplicate status callbacks change nothing. Late confirmation after a drop cannot resurrect the slip. Sessions are retained in memory for 24 hours. Proven with synthetic webhook payloads in `test/call-drop.test.js`, not with a real call, because no live Twilio number exists yet.
 
 ## Licence
 

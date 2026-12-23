@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { sendWhatsAppReceipt, whatsappReceiptState, whatsappSenderConfigured } from "../src/receipt.js";
+import { whatsappReceiptState, whatsappSenderConfigured } from "../src/receipt.js";
+import { sendWhatsAppReceipt } from "../src/receipt-dispatch.js";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => fs.readFileSync(new URL(path, root), "utf8");

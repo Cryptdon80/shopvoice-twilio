@@ -21,6 +21,9 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - No live Twilio number is claimed as working yet. The webhook path is ready to point a number at: POST /twilio/voice.
 - Enhanced Twilio speech recognition is off by default and only enabled with TWILIO_ENHANCED_SPEECH=true because it may cost extra.
 - The monitor runs Conversation Relay shaped events in a browser simulator. No live Relay number is claimed yet. Deterministic fallback needs zero API keys.
+- Nigerian ASR benchmark is synthetic: 24 hand written mishearing lines, WER 60.8% raw and 6.3% after menu aware normalization, exact items and totals 24 of 24. Not live Twilio calls, not real caller recordings.
+- Call drop and webhook retry idempotency run per CallSid. A terminal status callback turns an unconfirmed slip into Needs callback and never duplicates a slip. Proven with synthetic payloads.
+- Receipt dispatch is externalized with an idempotency key. Repeat presses dispatch once. Failure stays Prepared, not sent.
 
 ## Routes
 
@@ -35,6 +38,8 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - POST /twilio/voice
 - POST /twilio/order
 - POST /twilio/confirm
+- POST /twilio/status (call status callback, drop and duplicate safe)
+- GET /api/asr/benchmark (synthetic benchmark, labelled)
 - GET /api/monitor/session (shop session required)
 - POST /api/monitor/simulate (shop session required)
 - POST /api/monitor/relay-event (shop session required, mock simulator intake)

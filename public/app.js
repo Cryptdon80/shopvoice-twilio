@@ -169,8 +169,13 @@ const demoOrders = [
   { id: "DEMO-1042", caller: "Demo caller", text: "Abeg, two jollof and one cold zobo", items: [{ id: "jollof", name: "Jollof rice and chicken", qty: 2, price: 3500, total: 7000 }, { id: "zobo", name: "Cold zobo", qty: 1, price: 800, total: 800 }], total: 7800, status: "New", confirmed: true, source: "Demo fallback", time: "Just now", receipt: "Mama T Kitchen order DEMO-1042\n2 x Jollof rice and chicken: ₦7,000\n1 x Cold zobo: ₦800\nTotal: ₦7,800" },
   { id: "DEMO-1041", caller: "Demo regular", text: "Keep am for me, two wraps of amala with ewedu, I go come by 6pm", items: [{ id: "amala", name: "Amala with ewedu", qty: 2, price: 3000, total: 6000 }], total: 6000, status: "Reserved", confirmed: true, source: "Demo fallback", time: "Pickup 6pm", reservation: { pickupTime: "6pm" }, receipt: "Mama T Kitchen order DEMO-1041\n2 x Amala with ewedu: ₦6,000\nTotal: ₦6,000" },
 ];
+function demoItemLabel(item) {
+  if (item.id === "amala") return `${item.qty} wrap${item.qty === 1 ? "" : "s"} of amala with ewedu`;
+  if (item.id === "egusi" || item.id === "efo") return item.qty === 1 ? item.name : `${item.name} for ${item.qty}`;
+  return `${item.qty} x ${item.name}`;
+}
 function demoReceiptMessage(order) {
-  const lines = (order.items || []).map((item) => `${item.qty} x ${item.name}: ${money(item.total)}`);
+  const lines = (order.items || []).map((item) => `${demoItemLabel(item)}: ${money(item.total)}`);
   return [`Mama T Kitchen order ${order.id}`, ...lines, `Total: ${money(order.total)}`].join("\n");
 }
 function demoReceiptState(order) {
@@ -181,6 +186,7 @@ function demoReceiptState(order) {
     message: demoReceiptMessage(order),
     sendEnabled: false,
     reason: "Twilio WhatsApp sender is not configured yet, and caller WhatsApp opt in is not recorded for this order, so this receipt cannot be sent.",
+    dispatch: { status: "not_attempted", label: "Dispatch not attempted. Not sent.", attempts: 0 },
     consentNote: "WhatsApp receipts need caller opt in first. ShopVoice only sends to a caller who agreed to WhatsApp messages from this shop, on the number they called from.",
   };
 }
@@ -298,7 +304,7 @@ function orderCard(order) {
   const receipt = order.receiptDelivery || demoReceiptState(order);
   const items = order.items.length
     ? order.items.map((item) => `
-        <div class="items"><span>${item.qty} × ${escapeHtml(item.name)}</span><span>${money(item.total)}</span></div>
+        <div class="items"><span>${escapeHtml(demoItemLabel(item))}</span><span>${money(item.total)}</span></div>
       `).join("")
     : `<p class="empty">No menu item heard. Keep this for a callback.</p>`;
 
@@ -325,6 +331,7 @@ function orderCard(order) {
         <pre>${escapeHtml(receipt.message || order.receipt || "")}</pre>
         <p class="receiptnote">${escapeHtml(receipt.consentNote || "")}</p>
         <p class="receiptreason" data-receipt-reason>${escapeHtml(receipt.reason || "")}</p>
+        <p class="receiptnote" data-receipt-dispatch>External dispatch: ${escapeHtml(receipt.dispatch?.label || "Dispatch not attempted. Not sent.")}${receipt.dispatch?.attempts ? ` Attempts: ${receipt.dispatch.attempts}.` : ""}</p>
         <button class="receiptsend" type="button" data-receipt-send="${escapeHtml(order.id)}" ${receipt.sendEnabled && !readOnly ? "" : "disabled"} aria-disabled="${receipt.sendEnabled && !readOnly ? "false" : "true"}">${receipt.state === "sent" ? "Sent on WhatsApp" : "Send WhatsApp receipt"}</button>
         ${receipt.sendEnabled && !readOnly ? "" : `<p class="receiptnote">Send is off until a Twilio WhatsApp sender is configured, the caller has opted in, and an owner is signed in.</p>`}
       </details>

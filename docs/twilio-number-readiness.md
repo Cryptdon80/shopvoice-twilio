@@ -25,7 +25,7 @@ Key dates: Twilio promo credit review is after 4 January 2027. Promo credit expi
 The current production path is Twilio Gather speech plus DTMF:
 
 - [ ] Point the number voice webhook to `POST https://shopvoice-twilio.fly.dev/twilio/voice`.
-- [ ] Set the status callback to a logged endpoint before live testing, so failed calls leave evidence instead of silence.
+- [ ] Set the status callback to `POST https://shopvoice-twilio.fly.dev/twilio/status` before live testing. A terminal status closes the call session: unconfirmed slips become Needs callback, confirmed slips stay with the kitchen, duplicates change nothing. Call drop and webhook retry idempotency are already implemented per CallSid and proven with synthetic payloads. Live proof still needs a real dropped call.
 - [ ] Confirm the Fly app is awake and `GET https://shopvoice-twilio.fly.dev/health` answers before the first test call.
 - [ ] Keep enhanced speech off unless the owner accepts the extra charge: `TWILIO_ENHANCED_SPEECH=true` is the only switch, and it is off by default.
 - [ ] Validate the Twilio request signature on every webhook before trusting caller numbers in production. The mock monitor relay intake is session guarded for the simulator only. A real Twilio webhook must use signature validation, not a browser session.
@@ -52,6 +52,7 @@ Sign in codes and receipts are separate Twilio products. Configuring one does no
 - [ ] Set `TWILIO_WHATSAPP_FROM` in the form `whatsapp:+234...` on the API host, with the account SID and auth token. Until then every receipt stays labelled Prepared, not sent, and the send button stays disabled with the reason shown.
 - [ ] Get an approved WhatsApp template for business initiated receipts outside the 24 hour customer window. Set `TWILIO_WHATSAPP_CONTENT_SID` when the template is approved. Inside an open opt in conversation the exact preview text is sent as the message body.
 - [ ] Record caller opt in before any receipt send. The order must carry the real caller number and an opt in flag. Masked demo numbers are never messaged.
+- [ ] Receipt dispatch is externalized behind an injectable transport with an idempotency key per tenant, order and exact message. Concurrent and repeat presses dispatch once, failure or a missing message SID stays Prepared, not sent. Before real shops rely on it, move the attempt record to a durable outbox so a crash between provider accept and local record can be reconciled.
 - [ ] Test receipts only to the owner verified number first. Confirm the exact message, then test one opted in customer number. Never blast a contact list.
 - [ ] SMS receipts need a messaging service or SMS capable number, sender registration where required, and the same opt in discipline. Do not claim SMS sending until a test message lands.
 
@@ -80,9 +81,14 @@ Sign in codes and receipts are separate Twilio products. Configuring one does no
 - [ ] A public number can receive spam or long test calls. Set call time limits in TwiML, monitor usage daily, and keep the callback path for unclear calls short.
 - [ ] Release the number after the hackathon if it is not going into real shop use, so rental does not keep billing.
 
+## Synthetic ASR benchmark
+
+24 hand written Nigerian and Pidgin mishearing lines, labelled synthetic, not live Twilio calls and not real caller recordings. WER 60.8% raw, 6.3% after menu aware normalization, exact items and totals 24 of 24, ambiguous controls unpriced 5 of 5. Reproduce with `npm run benchmark:asr` or `GET /api/asr/benchmark`. Method and limits: [asr-benchmark.md](asr-benchmark.md). Replace it with consented real caller recordings through the live speech path before making any production WER claim.
+
 ## Honest claim rules
 
 - No live number claim until a real call from an outside phone completes the full order loop.
 - No Conversation Relay live claim until a real Relay websocket session completes a call. The monitor is a labelled simulator until then.
 - No sent receipt claim until Twilio returns a message SID for that exact receipt. Prepared, not sent is the label before that.
 - No judge ready claim while trial limits block unverified callers.
+- No production WER claim from the synthetic benchmark. Synthetic stays labelled synthetic everywhere it appears.
