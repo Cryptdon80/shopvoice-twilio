@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Proof | ShopVoice</title>
-  <meta name="description" content="ShopVoice proof page: synthetic Nigerian ASR methodology and results, tenant isolation and idempotency architecture proof, payment link fallback prepared not sent, and the simulator latency waterfall. No live Twilio number yet.">
+  <meta name="description" content="ShopVoice proof page: synthetic Nigerian ASR methodology and results, tenant isolation and idempotency architecture proof, payment link fallback prepared not sent, payment settlement sandbox, telephony debug panel, and the simulator latency waterfall. No live Twilio number yet.">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
   <script>document.documentElement.classList.add("js");</script>
@@ -21,7 +21,7 @@
       <p class="proofpill"><span class="dot"></span>PROOF · SYNTHETIC ASR · SIMULATOR LATENCY · NOTHING SENT</p>
       <h1>Show the working.<br>Label the limits.</h1>
       <p class="highlight"><mark>Method first. Numbers second. Claims last.</mark></p>
-      <p class="sub">Four things a judge can check without taking our word for it: how the Nigerian ASR benchmark is scored and what it found, how tenant isolation and idempotency hold, what the payment link fallback really does today, and where time goes in the simulated call. No live Twilio number is provisioned yet, no receipt or payment link has been sent, and no latency here was measured on a real call.</p>
+      <p class="sub">Four things a judge can check without taking our word for it: how the Nigerian ASR benchmark is scored and what it found, how tenant isolation and idempotency hold, what the payment link fallback and settlement sandbox really do today, and where time goes in the simulated call. No live Twilio number is provisioned yet, no receipt or payment link has been sent, no live money has moved, and no latency or ASR confidence here was measured on a real call.</p>
       <span class="pagebadge">Reproduce it: GET /api/proof</span>
     </section>
 
@@ -94,13 +94,15 @@
         <article class="proofcard"><h3>A dropped call cannot leave a guessed order cooking</h3><p><strong>Mechanism.</strong> A terminal status callback closes the call session. An unconfirmed slip becomes Needs callback, a confirmed slip stays with the kitchen, a cancelled slip stays cancelled, duplicates change nothing, and late confirmation after a drop cannot resurrect the slip.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/call-drop.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Sessions are retained in memory for 24 hours. Production needs the same record in a database.</p></article>
         <article class="proofcard"><h3>A receipt dispatches at most once, sent only with a Twilio SID</h3><p><strong>Mechanism.</strong> Dispatch sits behind an injectable transport with an idempotency key hashed from tenant, order and exact message. Concurrent presses coalesce into one dispatch, a repeat press returns the recorded message SID, and failure or a reply with no SID stays Prepared, not sent.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/receipt-dispatch.test.js</code></p><p class="proofnote"><strong>Limit.</strong> The in flight guard and attempt record are in memory. Production needs a durable outbox row keyed by the idempotency key before dispatch.</p></article>
         <article class="proofcard"><h3>Caller numbers and secrets never leave in order payloads</h3><p><strong>Mechanism.</strong> Public order payloads strip callerPhone, CallSid and raw dispatch internals. Slips show a masked number. Idempotency keys are hashes and carry no number or secret. Slip retention is capped per tenant, so one busy shop cannot push another shop slips out of memory.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/tenant-isolation.test.js</code>, <code>test/receipt-dispatch.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Masking is display safety, not encryption at rest. Durable storage must encrypt caller numbers.</p></article>
+        <article class="proofcard"><h3>Settlement settles in sandbox only, never as live money</h3><p><strong>Mechanism.</strong> A confirmed order gets a sandbox reference hashed from tenant, order and amount. The sandbox webhook must declare sandbox, match reference, amount in kobo and currency exactly, and settles once. Duplicates replay, mismatches settle nothing, and the state reads PAID in sandbox only, not live money.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/payment-settlement.test.js</code></p><p class="proofnote"><strong>Limit.</strong> No payment provider, checkout, card or bank is connected. Signature verification, provider test mode proof, reconciliation and owner KYC come before any live PAID claim.</p></article>
+        <article class="proofcard"><h3>Telephony debug fields exist before the live call, labelled simulator</h3><p><strong>Mechanism.</strong> The monitor session carries a telephony debug panel with a simulated Call SID, ASR confidence per caller turn with the reprompt policy, and latency per turn, from the same simulator events as the transcript and waterfall.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/telephony-debug.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Call SID, confidence and latency are simulator assumptions until real Twilio values from a provisioned number replace them.</p></article>
         <article class="proofcard"><h3>A payment link is prepared, never claimed sent</h3><p><strong>Mechanism.</strong> After confirmation the exact payment message is prepared with the total in naira and kobo. With no provider configured there is no real link, only a labelled placeholder, send stays disabled, and the fallback is pay at the counter quoting the order number.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/payment-link.test.js</code></p><p class="proofnote"><strong>Limit.</strong> No payment provider or dispatch exists yet. A configured template fills the preview link only. It does not prove the link was created, sent, or paid.</p></article>
       </div>
     </section>
 
     <section class="proofsection reveal" id="payment" aria-labelledby="payment-title">
-      <p class="eyebrow">03 · PAYMENT LINK FALLBACK</p>
-      <h2 id="payment-title">Prepared, honest, not sent.</h2>
+      <p class="eyebrow">03 · PAYMENT LINK FALLBACK AND SETTLEMENT SANDBOX</p>
+      <h2 id="payment-title">Prepared, honest, not sent. Sandbox ready.</h2>
       <p class="sectionnote">A voice call is the wrong place to collect card details. After the caller confirms, the fallback is a payment link on WhatsApp or SMS. Today that message is only prepared. No payment provider is configured, so there is no real link, send is disabled, and the caller pays at the counter quoting the order number. The kitchen ticket never waits on a link that was never sent.</p>
       <div class="proofgrid">
         <article class="proofcard">
@@ -130,6 +132,30 @@ If the link does not open, pay at the counter when you collect. Quote your order
           </ul>
         </article>
       </div>
+      <div class="proofgrid">
+        <article class="proofcard" id="settlement-sandbox">
+          <h3>Payment settlement sandbox, prepared not live</h3>
+          <p><span class="receiptbadge">Payment settlement sandbox prepared, not live</span></p>
+          <p>Every confirmed counter slip now carries a sandbox settlement reference beside the payment link preview. Pressing <strong>Simulate sandbox webhook</strong> on the slip posts a simulated <code>payment.success</code> event to <code>POST /api/payment/sandbox/webhook</code>, and the slip flips to <strong>PAID in sandbox only, not live money</strong>.</p>
+          <pre class="proofpre">{
+  "sandbox": true,
+  "event": "payment.success",
+  "reference": "SVPAY-SANDBOX-...",
+  "amountKobo": 780000,
+  "currency": "NGN"
+}</pre>
+          <p class="proofnote">The endpoint is session guarded and tenant scoped. A payload claiming live is refused. A wrong amount, wrong currency or unknown reference settles nothing. A duplicate webhook replays the recorded outcome and never settles twice.</p>
+        </article>
+        <article class="proofcard">
+          <h3>What sandbox PAID does not mean</h3>
+          <ul class="prooflist">
+            <li>No payment provider is connected. There is no checkout, no card entry, no bank movement and no payout behind a sandbox PAID.</li>
+            <li>The sandbox verifies no signature, because it holds no provider secret. That is exactly why it refuses live claims.</li>
+            <li>Live settlement needs, in order: provider test mode, a signature verified webhook endpoint, reference, amount and currency reconciliation, one test payment proven end to end, then owner KYC and live keys. Card and identity steps stay with the owner.</li>
+            <li>Until then the kitchen rule is unchanged: pay at the counter quoting the order number, and the ticket never waits on money that has not really arrived.</li>
+          </ul>
+        </article>
+      </div>
     </section>
 
     <section class="proofsection reveal" id="latency" aria-labelledby="latency-title">
@@ -151,6 +177,7 @@ If the link does not open, pay at the counter when you collect. Quote your order
       </div>
       <div class="proofgrid">
         <article class="proofcard"><h3>Design budgets, not measured results</h3><ul class="prooflist"><li>Time to first token: budget 500 ms, simulator 386 ms.</li><li>Barge in cut: budget 200 ms, simulator 118 ms. Playback must stop fast enough that the caller correction is what gets answered.</li><li>All tool calls in one call: budget 250 ms, simulator 156 ms. Menu, stock, floor and confirm are local deterministic tools, so this should hold without a model key.</li></ul></article>
+        <article class="proofcard" id="telephony-debug"><h3>Telephony debug panel, simulator</h3><p>The <a href="/monitor">monitor</a> now ends with a telephony debug panel: Call SID <code>CA-simulated-shopvoice-001</code> labelled simulated, direction, status, masked caller, ASR confidence per caller turn, and latency per turn with its label. Confidence below 35% reprompts once, then books a callback, the same policy as the voice webhook.</p><p class="proofnote">Machine readable at <code>GET /api/monitor/telephony-debug</code> with a shop session, and inside <code>GET /api/proof</code>. Every value is a simulator assumption until a real call replaces it.</p></article>
         <article class="proofcard"><h3>How this becomes measured</h3><p>After a live number is connected, replace each assumed duration with the measured stage time from real calls and report the sample size. Until then every bar stays labelled simulator, and no production latency claim is made anywhere in ShopVoice.</p><p class="proofnote">Machine readable version: <code>GET /api/proof</code> and the <code>latencyWaterfall</code> field of the monitor session.</p></article>
       </div>
     </section>

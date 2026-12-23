@@ -24,12 +24,12 @@ That is the whole demo. No account creation, no settings maze.
 - `/` Home: the story, live demo entry, Mama T rules and how it works.
 - `/order` Order: simulate a call, type what the caller says, interrupt the confirmation, correct it, then confirm with yes or press 1.
 - `/counter` Counter: kitchen slips from New to Cooking to Ready, callbacks kept safe.
-- `/monitor` Live call monitor: a Conversation Relay shaped simulator showing transcript turns, tool calls (menu price check, stock check, bargain floor, confirm), latency and time to first token bars, a barge in that truncates the assistant turn, DTMF 1 confirm, and the English or Pidgin tag per turn. Labelled simulator until a live Twilio number is connected. Tool numbers are real menu numbers, and the deterministic fallback needs zero API keys.
+- `/monitor` Live call monitor: a Conversation Relay shaped simulator showing transcript turns, tool calls (menu price check, stock check, bargain floor, confirm), latency and time to first token bars, a barge in that truncates the assistant turn, DTMF 1 confirm, the English or Pidgin tag per turn, the latency waterfall, and a telephony debug panel with simulated Call SID, ASR confidence per caller turn and latency per turn. Labelled simulator until a live Twilio number is connected. Tool numbers are real menu numbers, and the deterministic fallback needs zero API keys.
 - `/report` Report: owner daily report from the same counter slips.
 - `/menu` Menu: exact items, prices and demo stock the parser uses.
 - `/signin` Sign in: WhatsApp code first for local shops, SMS and voice call fallbacks, Google optional, and Try demo shop with no signup for judges.
-- `/readiness` Twilio number readiness: provisioning, Conversation Relay, Verify, WhatsApp sender, judge test access, costs and card risks. No live number yet.
-- `/proof` Proof: ASR methodology and results, isolation and idempotency architecture proof with evidence and limits, payment link fallback prepared not sent, and the simulator latency waterfall. Machine readable at `GET /api/proof`.
+- `/readiness` Twilio number readiness, updated checklist: status at a glance (ready in code, simulator only, sandbox only, owner step only, not started), provisioning, Conversation Relay, telephony debug panel, Verify, WhatsApp sender, payment settlement sandbox, judge test access, costs and card risks. No live number yet.
+- `/proof` Proof: ASR methodology and results, isolation and idempotency architecture proof with evidence and limits, payment link fallback prepared not sent, payment settlement sandbox prepared not live, telephony debug panel, and the simulator latency waterfall. Machine readable at `GET /api/proof`.
 
 Clean routes and `.html` routes both work on the Node server.
 
@@ -109,7 +109,8 @@ Full checklist: [docs/twilio-number-readiness.md](docs/twilio-number-readiness.m
 - WhatsApp receipt preview shows the exact prepared message, labelled Prepared, not sent. Send stays disabled with the reason until a Twilio WhatsApp sender is configured, the caller opted in, and an owner is signed in. No receipt is claimed sent without a Twilio message SID.
 - Orders, call sessions and receipt dispatch attempt records live in memory. A restart clears them back to the seeded demo orders. A real shop deployment needs a database, a durable receipt outbox, and Twilio signature validation on every webhook before a CallSid or caller number is trusted.
 - Usual memory, stock levels and bargain floors are seeded demo data in code. A real shop sets them from its own menu and customer consent records.
-- Conversation Relay transport is not connected to a live number yet. The monitor is a labelled simulator with real tool calls, not a live call recording.
+- Conversation Relay transport is not connected to a live number yet. The monitor is a labelled simulator with real tool calls, not a live call recording. The telephony debug panel Call SID is simulated and its ASR confidence and per turn latency are simulator assumptions.
+- Payment settlement is a sandbox only. A sandbox webhook can mark a confirmed slip PAID in sandbox only, not live money. No payment provider, checkout, card or bank is connected.
 
 ## Why this fits the rubric
 
@@ -174,9 +175,17 @@ FIREBASE_STORAGE_BUCKET
 
 ## Proof page, payment link fallback and latency waterfall
 
-`/proof` gathers the four checks a judge can verify without trusting a claim, and `GET /api/proof` returns the same manifest as JSON with honest flags: no live Twilio number, no live Conversation Relay, no receipt sent, no payment link sent, latency not measured live, ASR synthetic.
+`/proof` gathers the checks a judge can verify without trusting a claim, and `GET /api/proof` returns the same manifest as JSON with honest flags: no live Twilio number, no live Conversation Relay, no receipt sent, no payment link sent, no live payment settlement, sandbox PAID is not live money, telephony debug is simulator, latency not measured live, ASR synthetic.
 
 1. **ASR methodology and results.** Corpus, WER definition, raw versus normalized passes, parse exactness scored separately, five negative controls, worked examples, and what the benchmark does not prove. Numbers match `docs/asr-benchmark.md` and `GET /api/asr/benchmark`.
 2. **Isolation and idempotency architecture proof.** Each claim names its mechanism, the test file that proves it, and the limit that still applies: tenant scoping, CallSid webhook retry replay, call drop closure, receipt dispatch at most once, payload stripping and per tenant retention, payment link prepared only.
 3. **Payment link fallback, prepared not sent.** A voice call never collects card details. After confirmation the exact payment message is prepared in `src/payment-link.js` with the total in naira and kobo, and every counter slip shows it. No payment provider is configured, so there is no real link, only a labelled placeholder, send stays disabled with the reasons shown, and the fallback is pay at the counter quoting the order number. Setting `SHOPVOICE_PAYMENT_LINK_TEMPLATE` to an https URL containing `{orderId}` (optionally `{amountKobo}` and `{totalNaira}`) fills the preview link only. Plain http, embedded credentials, unknown placeholders and shared links without an order id are refused. Even with a template the state stays Prepared, not sent until dispatch exists, the caller opted in, and the provider confirms the link for that order and amount.
 4. **Latency waterfall.** `src/latency-waterfall.js` turns the monitor session into one bar per timed stage, placed where it falls in the 6.1 second simulated call, with design budgets beside simulator values. Stage timings are assumptions, not measured live call latency. After a real call, measured stage times replace them with the sample size stated.
+
+## Telephony debug panel, simulator
+
+The monitor ends with a telephony debug panel in `src/telephony-debug.js`, also at `GET /api/monitor/telephony-debug` with a shop session and inside `GET /api/proof`. It shows the fields the first live call must prove: Call SID `CA-simulated-shopvoice-001` labelled simulated, direction, status, masked simulated caller, ASR confidence per caller turn with the reprompt policy (below 35% reprompt once, then Needs callback), and latency per turn with its label. Confidence and latency are simulator assumptions derived from the monitor events, not measured on a live call. On the first real call, Twilio values replace them one for one, the sample size is stated, and only then does the simulator label come off.
+
+## Payment settlement sandbox, prepared not live
+
+Settlement is prepared in `src/payment-settlement.js`, separate from the payment link message. A confirmed order gets a sandbox reference hashed from tenant, order and amount, shown on every counter slip. Simulate sandbox webhook posts a simulated `payment.success` event to `POST /api/payment/sandbox/webhook`, session guarded and tenant scoped, and the slip reads PAID in sandbox only, not live money. The sandbox refuses payloads claiming live, settles only on an exact reference, amount in kobo and currency match, replays duplicates without settling twice, records failures, and settles nothing on a mismatch or unknown reference. No payment provider, checkout, card or bank is connected, and the sandbox verifies no signature because it holds no provider secret. Live settlement needs provider test mode, a signature verified webhook endpoint, durable reconciliation, one test payment proven end to end, and owner KYC before live keys.

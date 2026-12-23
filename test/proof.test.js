@@ -17,6 +17,9 @@ test("proof manifest is honest on every flag", () => {
     liveConversationRelay: false,
     receiptSent: false,
     paymentLinkSent: false,
+    paymentSettlementLive: false,
+    sandboxPaidIsLiveMoney: false,
+    telephonyDebugSimulator: true,
     latencyMeasuredLive: false,
     asrSynthetic: true,
   });

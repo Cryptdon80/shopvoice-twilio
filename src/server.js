@@ -36,6 +36,7 @@ import { createReceiptDispatcher } from "./receipt-dispatch.js";
 import { runSyntheticAsrBenchmark } from "./asr-benchmark.js";
 import { buildProofManifest } from "./proof.js";
 import { paymentLinkFallbackState } from "./payment-link.js";
+import { createPaymentSettlementSandbox } from "./payment-settlement.js";
 import {
   applyCallDrop,
   callEventFingerprint,
@@ -90,6 +91,10 @@ const callSessions = createCallSessionStore();
 // Shared external receipt dispatcher, so concurrent owner presses
 // for the same exact receipt coalesce into one dispatch.
 const receiptDispatcher = createReceiptDispatcher();
+// Payment settlement sandbox. A sandbox webhook can mark a confirmed
+// order PAID in sandbox only. No provider, card or live money exists
+// behind it. See src/payment-settlement.js.
+const paymentSandbox = createPaymentSettlementSandbox();
 const authChallenges = new Map();
 // Issued sessions live server side with one tenant each. Restart clears
 // them, so an old browser token stops working instead of becoming a
@@ -121,7 +126,7 @@ function publicOrder(order) {
   // Caller number, CallSid and raw dispatch internals never leave the
   // server. The receipt summary carries status and attempts only.
   const { callerPhone, callSid, receiptDispatch, ...safe } = order;
-  return { ...safe, receiptDelivery: whatsappReceiptState(order), paymentLinkFallback: paymentLinkFallbackState(order) };
+  return { ...safe, receiptDelivery: whatsappReceiptState(order), paymentLinkFallback: paymentLinkFallbackState(order), paymentSettlement: paymentSandbox.stateFor(order) };
 }
 
 // Code delivery. Twilio Verify sends the same code by WhatsApp, SMS, or
@@ -281,6 +286,14 @@ export const server = http.createServer(async (req, res) => {
       if (!guard) return;
       return sendJson(res, buildRelaySession(url.searchParams.get("phrase") || undefined));
     }
+    if (url.pathname === "/api/monitor/telephony-debug") {
+      // Telephony debug panel data: simulated Call SID, ASR
+      // confidence per caller turn, latency per turn. Simulator
+      // assumptions only, session guarded like the monitor APIs.
+      const guard = guardOrReply(req, res);
+      if (!guard) return;
+      return sendJson(res, buildRelaySession(url.searchParams.get("phrase") || undefined).telephonyDebug);
+    }
     if (url.pathname === "/api/monitor/simulate" && req.method === "POST") {
       const guard = guardOrReply(req, res);
       if (!guard) return;
@@ -296,6 +309,26 @@ export const server = http.createServer(async (req, res) => {
       const input = JSON.parse((await readBody(req)) || "{}");
       const result = acceptRelayEvent(input);
       return sendJson(res, result, result.ok ? 200 : 400);
+    }
+
+    if (url.pathname === "/api/payment/sandbox/webhook" && req.method === "POST") {
+      // Sandbox settlement webhook simulator. Session guarded and
+      // tenant scoped, so a slip can only be settled in sandbox by
+      // its own shop session, demo tenant included because no live
+      // money exists here. A payload claiming live is refused by
+      // the sandbox itself. A real provider webhook must instead
+      // verify the provider signature. See payment-settlement.js.
+      const input = JSON.parse((await readBody(req)) || "{}");
+      const reference = String(input.reference || input.data?.reference || "");
+      const order = orders.find((item) => paymentSandbox.stateFor(item).reference === reference);
+      if (!order) {
+        const result = paymentSandbox.handleWebhook(input);
+        return sendJson(res, result, result.status || 404);
+      }
+      const guard = guardOrReply(req, res, { tenantId: order.tenantId || DEMO_TENANT_ID });
+      if (!guard) return;
+      const result = paymentSandbox.handleWebhook(input);
+      return sendJson(res, { ...result, order: publicOrder(order) }, result.status || 200);
     }
 
     if (url.pathname === "/api/auth/methods") {

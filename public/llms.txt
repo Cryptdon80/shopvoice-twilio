@@ -7,11 +7,11 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - / Home
 - /order Order simulation and confirmation interruption
 - /counter Kitchen counter slips
-- /monitor Live call monitor, Conversation Relay simulator with transcript, tool calls, latency, barge in truncation and DTMF confirm
+- /monitor Live call monitor, Conversation Relay simulator with transcript, tool calls, latency, barge in truncation, DTMF confirm, latency waterfall and telephony debug panel (simulated Call SID, ASR confidence, per turn latency)
 - /report Owner daily report
 - /menu Menu prices and demo stock
-- /readiness Twilio number readiness checklist, no live number yet
-- /proof ASR methodology and results, isolation and idempotency architecture proof, payment link fallback prepared not sent, simulator latency waterfall
+- /readiness Twilio number readiness updated checklist with status at a glance, telephony debug and payment settlement sandbox, no live number yet
+- /proof ASR methodology and results, isolation and idempotency architecture proof, payment link fallback prepared not sent, payment settlement sandbox prepared not live, telephony debug panel, simulator latency waterfall
 
 ## Honest status
 
@@ -27,6 +27,8 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - Receipt dispatch is externalized with an idempotency key. Repeat presses dispatch once. Failure stays Prepared, not sent.
 - Payment link fallback is prepared, not sent. No payment provider is configured, so there is no real link, send is disabled, and the fallback is pay at the counter quoting the order number. Card details are never taken on the voice call.
 - Latency waterfall timings are simulator assumptions, not measured live call latency. Tool stages total 156 ms in the simulator.
+- Telephony debug panel is simulator only: Call SID CA-simulated-shopvoice-001 is simulated, ASR confidence and per turn latency are simulator assumptions.
+- Payment settlement sandbox is prepared, not live. A sandbox webhook can mark a confirmed slip PAID in sandbox only, not live money. No payment provider is connected.
 
 ## Routes
 

@@ -11,6 +11,7 @@
 
 import { bargain, floorTotal, menuItem, money, parseOrder, spokenItems, stockCheck } from "./orders.js";
 import { buildLatencyWaterfall } from "./latency-waterfall.js";
+import { buildTelephonyDebug, simulatedAsrConfidence } from "./telephony-debug.js";
 
 export const RELAY_EVENT_TYPES = [
   "session.start",
@@ -110,6 +111,7 @@ export function buildRelaySession(phrase = DEFAULT_PHRASE) {
       speaker: "Caller",
       language,
       text,
+      asrConfidence: simulatedAsrConfidence(text, 0),
       latencyMs: 310,
       latencyLabel: "speech to text final",
     },
@@ -132,6 +134,7 @@ export function buildRelaySession(phrase = DEFAULT_PHRASE) {
       speaker: "Caller",
       language,
       text: `Wait abeg, I go pay ${money(offer)} last.`,
+      asrConfidence: simulatedAsrConfidence(`Wait abeg, I go pay ${offer} last`, 1),
       utteranceUntilInterrupt: barge.utteranceUntilInterrupt,
       dropped: barge.dropped,
       truncated: barge.truncated,
@@ -213,6 +216,10 @@ export function buildRelaySession(phrase = DEFAULT_PHRASE) {
     },
     events,
     latencyWaterfall: buildLatencyWaterfall({ events, metrics: { durationMs: 6100 } }),
+    // Telephony debug panel: simulated Call SID, ASR confidence per
+    // caller turn and latency per turn. Simulator assumptions only,
+    // labelled in every field that matters. See telephony-debug.js.
+    telephonyDebug: buildTelephonyDebug({ events, language, metrics: { durationMs: 6100 } }),
   };
 }
 

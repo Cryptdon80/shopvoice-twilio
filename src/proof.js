@@ -2,6 +2,7 @@ import { runSyntheticAsrBenchmark } from "./asr-benchmark.js";
 import { buildRelaySession } from "./monitor.js";
 import { buildLatencyWaterfall } from "./latency-waterfall.js";
 import { paymentLinkFallbackState } from "./payment-link.js";
+import { preparedSandboxState } from "./payment-settlement.js";
 
 // Architecture proof manifest behind the /proof page and GET /api/proof.
 //
@@ -49,6 +50,18 @@ export const ARCHITECTURE_PROOF = [
     limit: "The cap is a demo guard. A real shop needs database retention rules it controls.",
   },
   {
+    claim: "Payment settlement settles in sandbox only, never as live money",
+    mechanism: "A confirmed order gets a sandbox reference hashed from tenant, order and amount. The sandbox webhook must declare sandbox, match reference, amount in kobo and currency exactly, and settles once, so duplicates replay and mismatches settle nothing. The state reads PAID in sandbox only, not live money, and the endpoint is session guarded and tenant scoped.",
+    evidence: "test/payment-settlement.test.js",
+    limit: "No payment provider, checkout, card or bank is connected. Signature verification, provider test mode proof, reconciliation and owner KYC are required before any live PAID claim.",
+  },
+  {
+    claim: "Telephony debug shows the fields a live call must prove, labelled simulator",
+    mechanism: "The monitor session carries a telephony debug panel with a simulated Call SID, ASR confidence per caller turn with the reprompt policy, and latency per turn, all derived from the same simulator events as the transcript and waterfall.",
+    evidence: "test/telephony-debug.test.js",
+    limit: "Call SID, confidence and latency are simulator assumptions. Real Twilio values from a provisioned number replace them before any live telephony claim.",
+  },
+  {
     claim: "A payment link fallback is prepared, never claimed sent",
     mechanism: "After confirmation the exact payment message is prepared with the order total in naira and kobo. With no provider configured there is no real link, only a labelled placeholder, send stays disabled, and the fallback is pay at the counter quoting the order number. Card details are never taken on the voice call.",
     evidence: "test/payment-link.test.js",
@@ -80,6 +93,9 @@ export function buildProofManifest(env = process.env) {
       liveConversationRelay: false,
       receiptSent: false,
       paymentLinkSent: false,
+      paymentSettlementLive: false,
+      sandboxPaidIsLiveMoney: false,
+      telephonyDebugSimulator: true,
       latencyMeasuredLive: false,
       asrSynthetic: true,
     },
@@ -111,6 +127,8 @@ export function buildProofManifest(env = process.env) {
     },
     architecture: ARCHITECTURE_PROOF,
     paymentLinkFallback: paymentLinkFallbackState(PROOF_SAMPLE_ORDER, env),
+    paymentSettlementSandbox: preparedSandboxState(PROOF_SAMPLE_ORDER),
+    telephonyDebug: session.telephonyDebug,
     latencyWaterfall: buildLatencyWaterfall(session),
   };
 }

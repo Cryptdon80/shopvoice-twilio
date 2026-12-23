@@ -1,6 +1,6 @@
 # Twilio number readiness
 
-Status today: no live Twilio number is provisioned or verified for ShopVoice. Nothing in the app, README or demo script should claim one. The voice webhook, Conversation Relay shaped monitor simulator, WhatsApp receipt preview and tenant guard are ready to connect. This checklist is the path from here to a judge dialable number.
+Status today: no live Twilio number is provisioned or verified for ShopVoice. Nothing in the app, README or demo script should claim one. The voice webhook, Conversation Relay shaped monitor simulator with telephony debug panel, WhatsApp receipt preview, payment settlement sandbox and tenant guard are ready to connect. Updated checklist status: ready in code (webhook, parser, counter, tenant guard), simulator only (monitor, telephony debug, synthetic ASR), sandbox only (settlement to PAID in sandbox), owner step only (number purchase, card, KYC, provider keys), not started (live number, live Relay, sent receipt, live payment). This checklist is the path from here to a judge dialable number.
 
 Key dates: Twilio promo credit review is after 4 January 2027. Promo credit expiry is 25 January 2027. Hackathon deadline is 26 January 2027 at 02:00 WAT. Spend promo credit before it expires, and finish live call testing well before the deadline, not on the last night.
 
@@ -81,6 +81,26 @@ Sign in codes and receipts are separate Twilio products. Configuring one does no
 - [ ] A public number can receive spam or long test calls. Set call time limits in TwiML, monitor usage daily, and keep the callback path for unclear calls short.
 - [ ] Release the number after the hackathon if it is not going into real shop use, so rental does not keep billing.
 
+## 9. Telephony debug panel, simulator first
+
+The monitor ends with a telephony debug panel, labelled simulator, backed by `src/telephony-debug.js` and `GET /api/monitor/telephony-debug` with a shop session. It shows a simulated Call SID (`CA-simulated-shopvoice-001`, marked simulated), direction, status, masked caller, ASR confidence per caller turn and latency per turn, derived from the same simulator events as the transcript and waterfall.
+
+- [x] Panel fields and labels ready before the number, so the first live call has somewhere exact to land.
+- [x] Confidence policy shown on the panel matches the webhook: below 0.35 reprompt once, then Needs callback. Between 0.35 and 0.65 the readback and keypad confirm carry the decision.
+- [ ] On the first real call, capture the real CallSid, masked caller and called numbers, status transitions, ASR confidence per turn, time to first token, barge in cut time and tool times.
+- [ ] Replace every simulator value with the Twilio value, state the sample size, and only then remove the simulator label.
+- [ ] Keep debug data tenant scoped and behind Twilio signature validation in production. A CallSid from an unsigned request is not evidence.
+
+## 10. Payment settlement sandbox, then live
+
+Payment link fallback prepares the message. Settlement is prepared separately in `src/payment-settlement.js`: a confirmed order gets a sandbox reference hashed from tenant, order and amount, and `POST /api/payment/sandbox/webhook` can move it to PAID in sandbox only, not live money. The counter slip button Simulate sandbox webhook posts that simulated event. The endpoint is session guarded and tenant scoped, demo tenant included because no live money exists in the sandbox.
+
+- [x] Sandbox rules enforced now: payload must declare sandbox, a live claim is refused, reference, amount in kobo and currency must match exactly, duplicates replay, mismatches and unknown references settle nothing, failure is recorded and a later correct success can settle.
+- [ ] Owner opens a payment provider in test mode. Card, bank and KYC steps are the owner step only, never in chat or code.
+- [ ] Build a separate live webhook endpoint with provider signature verification, stale replay rejection, durable settlement storage and reconciliation before any PAID mark.
+- [ ] Prove one test payment end to end, check the refund path, reconcile daily against provider records, then enable live keys.
+- [ ] Never count a sandbox PAID as revenue, a provider confirmation, or a reason to cook before the counter rule is met.
+
 ## Synthetic ASR benchmark
 
 24 hand written Nigerian and Pidgin mishearing lines, labelled synthetic, not live Twilio calls and not real caller recordings. WER 60.8% raw, 6.3% after menu aware normalization, exact items and totals 24 of 24, ambiguous controls unpriced 5 of 5. Reproduce with `npm run benchmark:asr` or `GET /api/asr/benchmark`. Method and limits: [asr-benchmark.md](asr-benchmark.md). Replace it with consented real caller recordings through the live speech path before making any production WER claim.
@@ -92,3 +112,5 @@ Sign in codes and receipts are separate Twilio products. Configuring one does no
 - No sent receipt claim until Twilio returns a message SID for that exact receipt. Prepared, not sent is the label before that.
 - No judge ready claim while trial limits block unverified callers.
 - No production WER claim from the synthetic benchmark. Synthetic stays labelled synthetic everywhere it appears.
+- No live telephony claim from the debug panel. Simulated Call SID, ASR confidence and per turn latency stay labelled simulator until a real call replaces them.
+- No paid claim from the settlement sandbox. PAID in sandbox only is not live money and not revenue.

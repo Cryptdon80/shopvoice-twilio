@@ -207,6 +207,22 @@ function demoPaymentLinkState(order) {
     fallback: "If no link can be sent, the caller pays at the counter on collection and quotes the order number.",
   };
 }
+function demoPaymentSettlementState(order) {
+  // Browser demo fallback mirrors the server sandbox: prepared for a
+  // confirmed order, PAID only inside the sandbox simulator, never
+  // live money, no provider connected.
+  if (order.paymentSettlement) return order.paymentSettlement;
+  const confirmed = order.confirmed === true && order.total > 0;
+  return {
+    sandbox: true, live: false, liveMoneyMoved: false,
+    state: confirmed ? "PREPARED_SANDBOX" : "NOT_READY",
+    label: confirmed ? "Payment settlement sandbox prepared, not live" : "Settlement not ready, order not confirmed",
+    reference: `SVPAY-SANDBOX-DEMO-${order.id}`,
+    amountNaira: order.total, amountKobo: Math.round(order.total * 100), currency: "NGN",
+    webhookPath: "/api/payment/sandbox/webhook",
+    reason: "Sandbox reference prepared. No payment provider is connected, so this can only settle inside the sandbox simulator.",
+  };
+}
 function demoParse(text) {
   let cleaned = String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   // Same close ASR mishearings as the server parser. Unknown dishes
@@ -320,6 +336,7 @@ function orderCard(order) {
   const readOnly = !session || session.role === "demo" || session.readOnly;
   const receipt = order.receiptDelivery || demoReceiptState(order);
   const payment = order.paymentLinkFallback || demoPaymentLinkState(order);
+  const settlement = order.paymentSettlement || demoPaymentSettlementState(order);
   const items = order.items.length
     ? order.items.map((item) => `
         <div class="items"><span>${escapeHtml(demoItemLabel(item))}</span><span>${money(item.total)}</span></div>
@@ -361,6 +378,13 @@ function orderCard(order) {
         <p class="receiptnote">${escapeHtml(payment.fallback || "")}</p>
         <button class="receiptsend" type="button" disabled aria-disabled="true">Send payment link</button>
         <p class="receiptnote">Send is off. There is no payment provider or dispatch wired yet, so nothing here can be sent or charged.</p>
+        <div class="settlementbox" data-settlement-box>
+          <p class="receiptstate">Payment settlement sandbox <span class="receiptbadge${settlement.state === "PAID_SANDBOX" ? " settlementpaid" : ""}" data-settlement-label>${escapeHtml(settlement.label)}</span></p>
+          <p class="receiptnote">Reference <code>${escapeHtml(settlement.reference || "")}</code> · ${money(settlement.amountNaira ?? order.total)} · ${escapeHtml(String(settlement.amountKobo ?? Math.round(order.total * 100)))} kobo ${escapeHtml(settlement.currency || "NGN")}</p>
+          <p class="receiptreason" data-settlement-reason>${escapeHtml(settlement.reason || "")}</p>
+          <button class="receiptsend settlementbtn" type="button" data-sandbox-settle="${escapeHtml(order.id)}" data-settlement-reference="${escapeHtml(settlement.reference || "")}" data-settlement-amount-kobo="${escapeHtml(String(settlement.amountKobo ?? Math.round(order.total * 100)))}" ${settlement.state === "PREPARED_SANDBOX" || settlement.state === "FAILED_SANDBOX" ? "" : "disabled"} aria-disabled="${settlement.state === "PREPARED_SANDBOX" || settlement.state === "FAILED_SANDBOX" ? "false" : "true"}">${settlement.state === "PAID_SANDBOX" ? "PAID in sandbox only" : "Simulate sandbox webhook"}</button>
+          <p class="receiptnote">Sandbox only. This posts a simulated payment.success webhook to <code>POST /api/payment/sandbox/webhook</code>. No provider, card or bank is involved and no live money moves.</p>
+        </div>
       </details>
       ${action ? `<button class="action" type="button" data-order="${escapeHtml(order.id)}" data-status="${action[0]}" ${readOnly ? "disabled" : ""}>${action[1]}</button>${readOnly ? `<p class="readonlynote">Demo tenant is read only. Sign in to work your own shop slips.</p>` : ""}` : ""}
     </article>`;
@@ -477,6 +501,47 @@ document.querySelectorAll("[data-confirm]").forEach((button) => {
 });
 
 document.querySelector("#orders")?.addEventListener("click", async (event) => {
+  const settleButton = event.target.closest("[data-sandbox-settle]");
+  if (settleButton) {
+    if (settleButton.disabled) return;
+    settleButton.disabled = true;
+    settleButton.textContent = "Posting sandbox webhook...";
+    const box = settleButton.closest("[data-settlement-box]");
+    const paintSettlement = (result) => {
+      const label = box?.querySelector("[data-settlement-label]");
+      if (label) { label.textContent = result.label; label.classList.toggle("settlementpaid", result.state === "PAID_SANDBOX"); }
+      const reason = box?.querySelector("[data-settlement-reason]");
+      if (reason) reason.textContent = result.reason || result.note || "";
+      settleButton.textContent = result.state === "PAID_SANDBOX" ? "PAID in sandbox only" : "Simulate sandbox webhook";
+      settleButton.disabled = result.state === "PAID_SANDBOX";
+    };
+    if (String(settleButton.dataset.sandboxSettle).startsWith("DEMO-")) {
+      const order = demoOrders.find((item) => item.id === settleButton.dataset.sandboxSettle);
+      const result = { ...demoPaymentSettlementState(order || { id: settleButton.dataset.sandboxSettle, total: 0 }), state: "PAID_SANDBOX", label: "PAID in sandbox only, not live money", reason: "Sandbox webhook matched reference, amount and currency in the browser demo fallback. No provider, card or bank was involved and no live money moved." };
+      if (order) order.paymentSettlement = result;
+      paintSettlement(result);
+      return;
+    }
+    try {
+      const result = await apiJson("/api/payment/sandbox/webhook", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          sandbox: true, event: "payment.success",
+          eventId: `sim-${settleButton.dataset.settlementReference}`,
+          reference: settleButton.dataset.settlementReference,
+          amountKobo: Number(settleButton.dataset.settlementAmountKobo),
+          currency: "NGN",
+        }),
+      });
+      paintSettlement(result);
+    } catch (error) {
+      settleButton.disabled = false;
+      settleButton.textContent = "Simulate sandbox webhook";
+      const reason = box?.querySelector("[data-settlement-reason]");
+      if (reason) reason.textContent = error.body?.error || "The sandbox webhook was refused. Nothing settled, and no live money exists here.";
+    }
+    return;
+  }
   const receiptButton = event.target.closest("[data-receipt-send]");
   if (receiptButton) {
     if (receiptButton.disabled) return;
@@ -797,13 +862,13 @@ function monitorFallbackSession(phrase) {
   const cutAt = readback.indexOf("Total na") + 9;
   const events = [
     { type: "session.start", atMs: 0, simulator: true, liveNumber: false, language, note: "Browser fallback simulator. API unreachable, zero keys used. No live number claimed." },
-    { type: "transcript.caller", atMs: 420, speaker: "Caller", language, text, latencyMs: 310, latencyLabel: "speech to text final" },
+    { type: "transcript.caller", atMs: 420, speaker: "Caller", language, text, asrConfidence: 0.89, latencyMs: 310, latencyLabel: "speech to text final" },
     { type: "tool.call", atMs: 760, name: "menu_price_check", args: { heard: text }, latencyMs: 42 },
     { type: "tool.result", atMs: 802, name: "menu_price_check", result: { items, listTotal, source: "menu truth" }, latencyMs: 42 },
     { type: "tool.call", atMs: 830, name: "stock_check", args: { itemIds: items.map((item) => item.id) }, latencyMs: 28 },
     { type: "tool.result", atMs: 858, name: "stock_check", result: { outOfStock: [], pivotNeeded: false }, latencyMs: 28 },
     { type: "assistant.turn", atMs: 940, speaker: "ShopVoice", language, text: readback, ttftMs: 386, latencyMs: 386, latencyLabel: "time to first token" },
-    { type: "interrupt", atMs: 2210, speaker: "Caller", language, text: `Wait abeg, I go pay ${offer.toLocaleString("en-NG")} last.`, utteranceUntilInterrupt: readback.slice(0, cutAt), dropped: readback.slice(cutAt), truncated: true, latencyMs: 118, latencyLabel: "barge in detected, playback cut" },
+    { type: "interrupt", atMs: 2210, speaker: "Caller", language, text: `Wait abeg, I go pay ${offer.toLocaleString("en-NG")} last.`, utteranceUntilInterrupt: readback.slice(0, cutAt), dropped: readback.slice(cutAt), truncated: true, asrConfidence: 0.83, latencyMs: 118, latencyLabel: "barge in detected, playback cut" },
     { type: "tool.call", atMs: 2380, name: "bargain_floor", args: { offer, listTotal }, latencyMs: 35 },
     { type: "tool.result", atMs: 2415, name: "bargain_floor", result: { offer, listTotal, mamaFloor: floor, counter: agreedTotal, rule: "never below Mama floor" }, latencyMs: 35 },
     { type: "assistant.turn", atMs: 2520, speaker: "ShopVoice", language, text: `Mama floor for this order na ${agreedTotal.toLocaleString("en-NG")} naira, I no fit go below that one. Press 1 if e work, press 2 for callback.`, ttftMs: 342, latencyMs: 342, latencyLabel: "time to first token after interrupt" },
@@ -868,6 +933,49 @@ function startMonitor() {
       </div>`).join("");
     const summary = document.querySelector("#monitor-waterfall-summary");
     if (summary) summary.textContent = `Tool stages total ${waterfall.summary.toolTotalMs} ms in the simulator. Replace these assumed timings with measured stage times after a real call, with the sample size stated.`;
+  }
+  function telephonyDebugData() {
+    if (session.telephonyDebug?.turns?.length) return session.telephonyDebug;
+    // Browser fallback derivation, same fields and labels as the API.
+    const kinds = { "transcript.caller": "Caller order speech", interrupt: "Caller barge in", "assistant.turn": "Assistant turn", dtmf: "Keypad 1", "tool.result": null };
+    const turns = session.events.filter((event) => kinds[event.type] !== undefined && Number.isFinite(event.latencyMs)).map((event, i) => ({
+      turn: i + 1,
+      label: event.type === "tool.result" ? `Tool: ${event.name.replaceAll("_", " ")}` : kinds[event.type],
+      atMs: event.atMs || 0, latencyMs: event.latencyMs, latencyLabel: event.latencyLabel || "tool call time",
+      asrConfidencePct: Number.isFinite(event.asrConfidence) ? Math.round(event.asrConfidence * 100) : null,
+      confidenceBand: Number.isFinite(event.asrConfidence) ? (event.asrConfidence < 0.35 ? "reprompt" : event.asrConfidence < 0.65 ? "careful confirm" : "clear") : null,
+    }));
+    const confidences = turns.map((turn) => turn.asrConfidencePct).filter((value) => value !== null);
+    return {
+      callSid: "CA-simulated-shopvoice-001", status: "completed (simulator)", direction: "inbound (simulated)",
+      from: "+234 803 \u2022\u2022\u2022 2214 (simulated caller, masked)", to: "ShopVoice demo line (no live number provisioned)",
+      turns,
+      summary: {
+        avgAsrConfidence: confidences.length ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length) / 100 : null,
+        avgTurnLatencyMs: turns.length ? Math.round(turns.reduce((sum, turn) => sum + turn.latencyMs, 0) / turns.length) : null,
+      },
+    };
+  }
+  function paintTelephonyDebug() {
+    const meta = document.querySelector("#telephony-debug-meta");
+    const box = document.querySelector("#telephony-debug-turns");
+    if (!meta || !box || !session) return;
+    const debug = telephonyDebugData();
+    meta.innerHTML = [
+      ["Call SID", `${debug.callSid} (simulated)`],
+      ["Status", debug.status],
+      ["Direction", debug.direction],
+      ["From", debug.from],
+      ["To", debug.to],
+    ].map(([key, value]) => `<div class="debugmeta-item"><small>${escapeHtml(key)}</small><strong>${escapeHtml(value)}</strong></div>`).join("");
+    box.innerHTML = debug.turns.map((turn) => `
+      <div class="debugturn">
+        <span class="debugturn-label"><small>TURN ${turn.turn} · ${(turn.atMs / 1000).toFixed(1)}s</small>${escapeHtml(turn.label)}</span>
+        <span class="debugturn-conf">${turn.asrConfidencePct === null || turn.asrConfidencePct === undefined ? `<small>ASR</small>not speech` : `<small>ASR CONFIDENCE</small>${turn.asrConfidencePct}% · ${escapeHtml(turn.confidenceBand || "")}`}<i class="confbar"><b style="width:${turn.asrConfidencePct || 0}%"></b></i></span>
+        <span class="debugturn-lat"><small>LATENCY</small>${turn.latencyMs} ms<span>${escapeHtml(turn.latencyLabel || "")}</span></span>
+      </div>`).join("");
+    const summary = document.querySelector("#telephony-debug-summary");
+    if (summary) summary.textContent = `Simulator summary: average ASR confidence ${debug.summary.avgAsrConfidence === null ? "not available" : `${Math.round(debug.summary.avgAsrConfidence * 100)}%`} across caller speech turns, average turn latency ${debug.summary.avgTurnLatencyMs} ms. Replace with Twilio values from a real call, with the sample size stated, before any live claim.`;
   }
   function paintMetrics() {
     if (!session) return;
@@ -976,6 +1084,7 @@ function startMonitor() {
     tools.innerHTML = "";
     if (note) document.querySelector("#monitor-note").textContent = note;
     paintWaterfall();
+    paintTelephonyDebug();
     paintMetrics();
   }
 

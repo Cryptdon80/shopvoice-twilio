@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twilio number readiness | ShopVoice</title>
-  <meta name="description" content="ShopVoice Twilio number readiness checklist: provisioning, Conversation Relay, Verify, WhatsApp sender, judge test access, costs and honest claim rules. No live number yet.">
+  <meta name="description" content="ShopVoice Twilio number readiness checklist, updated: status at a glance, provisioning, Conversation Relay, telephony debug panel, Verify, WhatsApp sender, payment settlement sandbox, judge test access, costs and honest claim rules. No live number yet.">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
   <script>document.documentElement.classList.add("js");</script>
@@ -20,7 +20,7 @@
     <section class="pagehero reveal">
       <p class="proofpill"><span class="dot"></span>TWILIO READINESS · NO LIVE NUMBER YET</p>
       <h1>Ready for the number.<br>Honest before it.</h1>
-      <p class="highlight"><mark>Webhook ready. Simulator labelled. Receipts prepared, not sent.</mark></p>
+      <p class="highlight"><mark>Webhook ready. Debug panel ready. Settlement sandbox ready. Nothing live claimed.</mark></p>
       <p class="sub">No live Twilio number is provisioned or verified for ShopVoice yet. This page is the checklist from here to a judge dialable number, with the costs and card risks named before anyone spends.</p>
       <span class="pagebadge">Promo credit expires 25 Jan 2027</span>
     </section>
@@ -28,6 +28,16 @@
     <section class="readiness reveal" aria-labelledby="readiness-title">
       <h2 id="readiness-title">The checklist</h2>
       <p class="statusline">Key dates: promo credit review after 4 January 2027. Promo credit expiry 25 January 2027. Hackathon deadline 26 January 2027 at 02:00 WAT.</p>
+
+      <h3>Status at a glance, updated checklist</h3>
+      <div class="statusgrid">
+        <div class="statuscard"><small>READY IN CODE</small><strong>Voice webhook, parser, counter, tenant guard</strong><p>Gather speech and keypad, corrections, barge in handling, call drop and retry idempotency per CallSid, proven with synthetic payloads.</p></div>
+        <div class="statuscard status-sim"><small>SIMULATOR ONLY</small><strong>Monitor, telephony debug, ASR benchmark</strong><p>Conversation Relay shaped events, simulated Call SID, ASR confidence and per turn latency, synthetic WER. None of it measured on a live call.</p></div>
+        <div class="statuscard status-sim"><small>SANDBOX ONLY</small><strong>Payment settlement to PAID in sandbox</strong><p>Reference, amount and currency checked webhook settles once in the sandbox. No provider, card or live money behind it.</p></div>
+        <div class="statuscard status-owner"><small>OWNER STEP ONLY</small><strong>Number purchase, card, KYC, provider keys</strong><p>Trial upgrade, number rental, WhatsApp sender approval and payment provider onboarding need the account owner. Never in chat or code.</p></div>
+        <div class="statuscard status-blocked"><small>NOT STARTED</small><strong>Live number, live Relay, sent receipt, live payment</strong><p>Each waits on its owner step plus an end to end test. No claim until the test passes.</p></div>
+        <div class="statuscard"><small>NEXT PROOF</small><strong>One outside phone, full order loop</strong><p>Dial, order, hear the total, press 1, see the New slip, then replace every simulator field with the real call values.</p></div>
+      </div>
 
       <div class="checkcard">
         <h3>
@@ -54,6 +64,16 @@
         </ul>
       </div>
 
+      <div class="checkcard" id="telephony-debug">
+        <h3>Telephony debug panel, ready before the number</h3>
+        <ul>
+          <li>The <a href="/monitor">monitor</a> ends with a telephony debug panel, labelled simulator: Call SID <code>CA-simulated-shopvoice-001</code> marked simulated, direction, status, masked caller, ASR confidence per caller turn, and latency per turn. Machine readable at <code>GET /api/monitor/telephony-debug</code> with a shop session.</li>
+          <li>Confidence policy is already the live policy: below 35% reprompt once, then Needs callback. Between 35% and 65% the readback and keypad confirm carry the decision.</li>
+          <li>First live call checklist: capture the real CallSid, caller and called numbers masked, call status transitions, ASR confidence per turn, time to first token, barge in cut time and tool times. Replace the simulator values, state the sample size, then remove the simulator label.</li>
+          <li>Validate the Twilio request signature before trusting any of those fields in production. Debug data is tenant scoped like the monitor.</li>
+        </ul>
+      </div>
+
       <div class="checkcard">
         <h3>Verify, WhatsApp and SMS</h3>
         <ul>
@@ -61,6 +81,17 @@
           <li>Receipts need a registered WhatsApp sender: <code>TWILIO_WHATSAPP_FROM</code> in <code>whatsapp:+234...</code> form. Until then receipts stay labelled Prepared, not sent, with send disabled and the reason shown.</li>
           <li>Business initiated WhatsApp outside the 24 hour window needs an approved template: <code>TWILIO_WHATSAPP_CONTENT_SID</code>.</li>
           <li>Caller opt in is recorded before any receipt send. Masked demo numbers are never messaged.</li>
+        </ul>
+      </div>
+
+      <div class="checkcard" id="payment-settlement">
+        <h3>Payment settlement sandbox, then live in that order</h3>
+        <ul>
+          <li>Ready now: every confirmed counter slip carries a sandbox settlement reference. <strong>Simulate sandbox webhook</strong> posts to <code>POST /api/payment/sandbox/webhook</code> and the slip reads PAID in sandbox only, not live money. Details on the <a href="/proof#settlement-sandbox">proof page</a>.</li>
+          <li>The sandbox already enforces the live rules: payload must declare sandbox, reference, amount in kobo and currency must match exactly, duplicates replay, mismatches settle nothing, and the endpoint is session guarded and tenant scoped.</li>
+          <li>Live step one: owner opens the payment provider in test mode. Card, bank and KYC details are the owner step only, never in chat or code.</li>
+          <li>Live step two: a separate signature verified webhook endpoint. Verify the provider signature with the server secret, reject stale replays, reconcile reference, amount and currency, and store the settlement durably before marking PAID.</li>
+          <li>Live step three: one test payment proven end to end, refund path checked, daily reconciliation against provider records, then live keys. A sandbox PAID never counts as revenue.</li>
         </ul>
       </div>
 
@@ -102,6 +133,8 @@
         <li>No live Conversation Relay claim until a real Relay websocket session completes a call.</li>
         <li>No sent receipt claim until Twilio returns a message SID for that exact receipt.</li>
         <li>No judge ready claim while trial limits block unverified callers.</li>
+        <li>No live telephony claim from the debug panel. Simulated Call SID, ASR confidence and latency stay labelled simulator until a real call replaces them.</li>
+        <li>No paid claim from the settlement sandbox. PAID in sandbox only is not live money, not revenue, and not a provider confirmation.</li>
       </ul>
       <p>Full checklist with tenant and data readiness: <code>docs/twilio-number-readiness.md</code> in the repo.</p>
     </section>
