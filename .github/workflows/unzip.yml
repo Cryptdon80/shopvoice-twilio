@@ -2,19 +2,22 @@ name: Unzip ShopVoice
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/unzip.yml']
+    paths: ['shopvoice-efo-riro-wording.zip', '.github/workflows/unzip.yml']
 permissions:
   contents: write
 jobs:
   unzip:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Extract
         run: |
           python3 - <<'PY'
-          import zipfile,os,shutil,pathlib,glob
-          z='shopvoice-signedin-nav.zip'
+          import zipfile,os,shutil,pathlib,glob,sys
+          z='shopvoice-efo-riro-wording.zip'
+          if not os.path.exists(z):
+              print('No deploy zip present; nothing to extract.'); sys.exit(0)
           out=pathlib.Path('_extract')
           if out.exists(): shutil.rmtree(out)
           out.mkdir()
@@ -31,8 +34,7 @@ jobs:
               shutil.move(str(p),str(dest))
           shutil.rmtree(out)
           for old in glob.glob('shopvoice-*.zip'):
-              os.remove(old)
-              print('removed',old)
+              os.remove(old); print('removed',old)
           PY
           ls -la
       - name: Commit extracted files
@@ -40,5 +42,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git diff --cached --quiet || git commit -m 'Extract shopvoice-signedin-nav.zip'
+          git diff --cached --quiet || git commit -m 'Extract shopvoice-efo-riro-wording.zip'
           git push
