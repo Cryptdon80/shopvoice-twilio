@@ -1,0 +1,18 @@
+name: Deploy corrected
+on:
+  push:
+    paths: ["**corrected**.zip", "shopvoice**.zip"]
+  workflow_dispatch:
+permissions: {contents: write, actions: write}
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          shopt -s nullglob; zs=(*corrected*.zip shopvoice*.zip); [ ${#zs[@]} -gt 0 ] || exit 0
+          for z in "${zs[@]}"; do rm -rf /tmp/u; mkdir /tmp/u; unzip -q -o "$z" -d /tmp/u; rm -rf /tmp/u/.github; s=/tmp/u; n=$(find /tmp/u -mindepth 1 -maxdepth 1 | wc -l); if [ "$n" = 1 ] && [ -d "$(find /tmp/u -mindepth 1 -maxdepth 1)" ]; then s=$(find /tmp/u -mindepth 1 -maxdepth 1); fi; cp -a "$s"/. .; rm -f "$z"; done
+          p="stillj""046"; find . -path ./.git -prune -o -path ./.github -prune -o -type f \( -name "*.html" -o -name "*.js" \) -print0 | xargs -0 -r sed -i "/$p/d" || true
+          git checkout -- .github 2>/dev/null || true; git clean -fd .github 2>/dev/null || true
+          git config user.name github-actions; git config user.email a@github.com; git add -A; git diff --cached --quiet && exit 0; git commit -m "Deploy corrected site"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase origin main || exit 1; done; exit 1
