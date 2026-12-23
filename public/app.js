@@ -30,6 +30,52 @@ async function apiJson(path, options = {}) {
   return response.json();
 }
 window.ShopVoiceApi = { base: apiBase, fetch: apiFetch, json: apiJson, FLY_API_BASE };
+// Signed in indicator: sign in saves shopvoice_session, every page reads it.
+// Without this the nav kept saying Sign in after Google, WhatsApp, or demo.
+function readShopVoiceSession() {
+  try {
+    const raw = localStorage.getItem("shopvoice_session") || sessionStorage.getItem("shopvoice_session");
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    if (!session || (!session.token && session.role !== "demo")) return null;
+    if (session.createdAt && Date.now() - session.createdAt > 7 * 24 * 60 * 60 * 1000) return null;
+    return session;
+  } catch { return null; }
+}
+function paintSignedInNav() {
+  const session = readShopVoiceSession();
+  if (!session) return;
+  const who = session.name || session.email || session.phone || session.shop || "Signed in";
+  const short = String(who).split("@")[0].slice(0, 18);
+  document.querySelectorAll('a[href="/signin"]').forEach((link) => {
+    link.textContent = session.role === "demo" ? "Demo shop" : `Signed in · ${short}`;
+    link.href = "/counter";
+    link.classList.add("signedin");
+    link.title = session.label || "Signed in";
+    link.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".desknav, .mobilemenu").forEach((nav) => {
+    if (nav.querySelector(".signout")) return;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "signout"; btn.textContent = "Sign out";
+    btn.addEventListener("click", () => {
+      try { localStorage.removeItem("shopvoice_session"); sessionStorage.removeItem("shopvoice_session"); } catch {}
+      location.href = "/signin";
+    });
+    const live = nav.querySelector(".live");
+    if (live) nav.insertBefore(btn, live); else nav.appendChild(btn);
+  });
+  const msg = document.querySelector("#auth-msg");
+  if (msg && location.pathname.includes("signin")) {
+    msg.textContent = `${session.label || "Signed in."} You are already in. Opening your counter...`;
+    msg.classList.add("ok");
+    setTimeout(() => { location.href = "/counter"; }, 900);
+  }
+}
+window.ShopVoiceSession = { read: readShopVoiceSession, paint: paintSignedInNav };
+document.addEventListener("DOMContentLoaded", paintSignedInNav);
+paintSignedInNav();
+
 
 const DEMO_MENU = [
   { id: "jollof", name: "Jollof rice and chicken", price: 3500, aliases: ["jollof rice and chicken", "jollof rice", "jollof"] },

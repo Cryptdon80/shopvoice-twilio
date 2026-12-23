@@ -849,3 +849,7 @@ body:not([data-page="home"]) .authhero{padding:44px 0 56px}
   body:not([data-page="home"]) .pagehero{padding:32px 0 34px}
   body:not([data-page="home"]) .authhero{padding:32px 0 56px}
 }
+
+.signedin{background:#dcf7e8!important;color:#0f5c36!important;border:2px solid var(--ink);border-radius:999px;padding:7px 12px!important;font-weight:900}
+.signout{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-weight:900;cursor:pointer}
+.mobilemenu .signout{justify-self:start;margin-top:6px}

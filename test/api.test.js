@@ -150,3 +150,12 @@ test("inner page headings shrink while home hero stays big and unchanged", () =>
     assert.match(read(`public/${page}.html`), new RegExp(`<body data-page="${page}">`));
   }
 });
+
+test("signed in indicator replaces Sign in nav after login", async () => {
+  const app = read("public/app.js");
+  const signin = read("public/signin.html");
+  assert.match(app, /paintSignedInNav/);
+  assert.match(app, /Signed in/);
+  assert.match(app, /Sign out/);
+  assert.match(signin, /localStorage\.setItem\("shopvoice_session"/);
+});

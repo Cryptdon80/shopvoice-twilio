@@ -107,7 +107,7 @@
     function channel() { return document.querySelector("input[name=channel]:checked").value; }
     function say(text, ok) { msg.textContent = text; msg.classList.toggle("ok", Boolean(ok)); }
     function saveSession(session) {
-      try { sessionStorage.setItem("shopvoice_session", JSON.stringify(session)); } catch {}
+      try { localStorage.setItem("shopvoice_session", JSON.stringify(session)); sessionStorage.setItem("shopvoice_session", JSON.stringify(session)); } catch {} if (window.ShopVoiceSession) window.ShopVoiceSession.paint();
     }
     document.querySelectorAll("input[name=channel]").forEach((radio) => {
       radio.addEventListener("change", () => { sendBtn.textContent = labels[channel()]; });
