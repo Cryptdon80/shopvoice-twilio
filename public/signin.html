@@ -187,14 +187,57 @@
       }
     });
 
-    document.querySelector("#google-btn").addEventListener("click", async () => {
+    (async () => {
       try {
-        const response = await window.ShopVoiceApi.fetch("/api/auth/methods");
-        const methods = await response.json();
-        if (methods.google) { location.href = window.ShopVoiceApi.base() + "/api/auth/google"; return; }
-        say("Google is optional and not switched on for this shop yet. WhatsApp code above is the main road, or try the demo shop.");
-      } catch {
-        say("Google is optional here. WhatsApp code above is the main road, or try the demo shop.");
+        const configResponse = await window.ShopVoiceApi.fetch("/api/auth/firebase-config");
+        const configResult = await configResponse.json();
+        if (!configResponse.ok || !configResult.configured) return;
+        const [{ initializeApp }, { getAuth, getRedirectResult }] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+        ]);
+        const credential = await getRedirectResult(getAuth(initializeApp(configResult.config)));
+        if (!credential?.user) return;
+        const idToken = await credential.user.getIdToken();
+        const response = await window.ShopVoiceApi.fetch("/api/auth/google", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }) });
+        const result = await response.json();
+        if (!response.ok || !result.ok) { say(result.error || "Google sign in did not finish."); return; }
+        saveSession(result.session); say(`${result.session.label} Opening your counter...`, true);
+        setTimeout(() => { location.href = "/counter"; }, 650);
+      } catch {}
+    })();
+    document.querySelector("#google-btn").addEventListener("click", async () => {
+      say("Opening Google sign in...");
+      try {
+        const configResponse = await window.ShopVoiceApi.fetch("/api/auth/firebase-config");
+        const configResult = await configResponse.json();
+        if (!configResponse.ok || !configResult.configured) { say(configResult.error || "Google is optional and not switched on for this shop yet. WhatsApp code above is the main road, or try the demo shop."); return; }
+        const [{ initializeApp }, { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult }] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+        ]);
+        const auth = getAuth(initializeApp(configResult.config));
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        let credential;
+        try { credential = await signInWithPopup(auth, provider); }
+        catch (error) {
+          if (["auth/popup-blocked", "auth/cancelled-popup-request", "auth/operation-not-supported-in-this-environment"].includes(error.code)) {
+            await signInWithRedirect(auth, provider); return;
+          }
+          throw error;
+        }
+        const idToken = await credential.user.getIdToken();
+        const response = await window.ShopVoiceApi.fetch("/api/auth/google", {
+          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) { say(result.error || "Google sign in did not finish. Try WhatsApp code or the demo shop."); return; }
+        saveSession(result.session);
+        say(`${result.session.label} Opening your counter...`, true);
+        setTimeout(() => { location.href = "/counter"; }, 650);
+      } catch (error) {
+        say(error?.code === "auth/unauthorized-domain" ? "Google sign in needs this ShopVoice domain added in Firebase first. WhatsApp code above is the main road, or try the demo shop." : "Google sign in did not finish. WhatsApp code above is the main road, or try the demo shop.");
       }
     });
   </script>

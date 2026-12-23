@@ -58,3 +58,28 @@ test("demo shop session needs no signup and says so", () => {
   assert.match(session.label, /No signup/);
   assert.ok(session.token.length >= 32);
 });
+
+import { firebaseWebConfig, validateFirebaseClaims } from "../src/firebase.js";
+import { googleSession } from "../src/auth.js";
+
+test("Firebase config comes from existing project env names, no hard coded values", () => {
+  const old = { ...process.env };
+  process.env.FIREBASE_PROJECT_ID = "demo-project";
+  process.env.FIREBASE_API_KEY = "public-web-key";
+  delete process.env.VITE_FIREBASE_PROJECT_ID; delete process.env.VITE_FIREBASE_API_KEY;
+  delete process.env.FIREBASE_AUTH_DOMAIN; delete process.env.VITE_FIREBASE_AUTH_DOMAIN;
+  const config = firebaseWebConfig();
+  assert.equal(config.projectId, "demo-project");
+  assert.equal(config.authDomain, "demo-project.firebaseapp.com");
+  process.env = old;
+});
+
+test("Firebase Google claims require right project, verified email and Google provider", () => {
+  const now = 2000000000;
+  const good = { aud: "demo-project", iss: "https://securetoken.google.com/demo-project", exp: now + 3600, iat: now, sub: "uid1", email: "Owner@Example.com", email_verified: true, name: "Owner", firebase: { sign_in_provider: "google.com" } };
+  assert.equal(validateFirebaseClaims(good, "demo-project", now).email, "owner@example.com");
+  assert.throws(() => validateFirebaseClaims({ ...good, aud: "other" }, "demo-project", now));
+  assert.throws(() => validateFirebaseClaims({ ...good, email_verified: false }, "demo-project", now));
+  assert.throws(() => validateFirebaseClaims({ ...good, firebase: { sign_in_provider: "password" } }, "demo-project", now));
+  assert.equal(googleSession({ email: "owner@example.com", name: "Owner" }, 123).provider, "firebase-google");
+});

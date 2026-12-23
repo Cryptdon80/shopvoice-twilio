@@ -115,7 +115,24 @@ Advice checked against how local shops actually work: WhatsApp is where customer
 1. **WhatsApp code** is the main road. Enter the shop number the way people type it, `0803 123 2214`, and a six digit code arrives on WhatsApp. It expires in 5 minutes, three tries maximum.
 2. **SMS fallback** when WhatsApp is quiet or data is down. Same code, same expiry.
 3. **Call fallback** when text is not landing. ShopVoice calls and reads the code aloud, which also suits owners who would rather listen than read.
-4. **Google is optional**, for owners who already use it. It switches on only when `GOOGLE_CLIENT_ID` is set. It is never the only road.
+4. **Google is optional**, for owners who already use it. It uses the existing Firebase project and switches on only when the Firebase web config env vars below are set on the API host. It is never the only road.
 5. **Try demo shop** needs no signup at all. Judges land straight in Mama T Kitchen, seeded demo labelled, nothing saved.
 
 Code delivery uses Twilio Verify when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_VERIFY_SERVICE_SID` are set, with channel `whatsapp`, `sms` or `call`. Without those, the server says plainly that no code was sent and points to the demo shop. `AUTH_DEMO_MODE=true` shows the code on screen for local testing only and labels it demo mode.
+
+### Firebase Google sign in setup, no secrets in code
+
+ShopVoice reuses the existing Firebase project. The browser gets only the public Firebase web config from `GET /api/auth/firebase-config`, signs in with Firebase Google popup or redirect fallback, then posts the Firebase ID token to `POST /api/auth/google`. The server verifies RS256 signature against Google securetoken certificates, project audience and issuer, expiry, verified email, and `google.com` provider before creating a ShopVoice session. No service account key, client secret, or private key is used or stored.
+
+Set these on Fly, and on Vercel too if the config endpoint is ever served there, copying values from the existing Declutter Firebase web app config. Do not commit values:
+
+```text
+FIREBASE_PROJECT_ID
+FIREBASE_API_KEY
+FIREBASE_AUTH_DOMAIN
+FIREBASE_APP_ID
+FIREBASE_MESSAGING_SENDER_ID
+FIREBASE_STORAGE_BUCKET
+```
+
+`VITE_FIREBASE_*` names are also accepted. In Firebase Console, Authentication, Sign in method, enable Google. In Authentication, Settings, Authorized domains, add `shopvoice-twilio.vercel.app`, `shopvoice-twilio.fly.dev`, and `localhost` for local testing. WhatsApp code remains the main road and demo shop needs no signup if Firebase is not configured.

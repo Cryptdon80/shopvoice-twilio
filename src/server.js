@@ -23,10 +23,12 @@ import {
   demoSession,
   fallbackChannel,
   maskPhone,
+  googleSession,
   phoneSession,
   verifyChallenge,
 } from "./auth.js";
 import { corsHeaders } from "./cors.js";
+import { firebaseConfigured, firebaseWebConfig, verifyFirebaseIdToken } from "./firebase.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, "../public");
@@ -185,20 +187,27 @@ export const server = http.createServer(async (req, res) => {
       return sendJson(res, {
         primary: "whatsapp",
         channels: Object.keys(CHANNEL_LABELS),
-        google: Boolean(process.env.GOOGLE_CLIENT_ID),
+        google: firebaseConfigured(),
+        googleProvider: "firebase",
         demoShop: true,
       });
     }
     if (url.pathname === "/api/auth/demo" && req.method === "POST") {
       return sendJson(res, { ok: true, session: demoSession() });
     }
-    if (url.pathname === "/api/auth/google") {
-      const clientId = process.env.GOOGLE_CLIENT_ID;
-      if (!clientId) return sendJson(res, { ok: false, error: "Google sign in is optional and not switched on for this shop yet. Use a WhatsApp code, or try the demo shop." }, 501);
-      const redirect = process.env.GOOGLE_REDIRECT_URI || `${url.origin}/api/auth/google/callback`;
-      const target = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirect)}&response_type=code&scope=${encodeURIComponent("openid email profile")}`;
-      res.writeHead(302, { location: target });
-      return res.end();
+    if (url.pathname === "/api/auth/firebase-config") {
+      const config = firebaseWebConfig();
+      if (!config) return sendJson(res, { ok: false, configured: false, error: "Google sign in is optional and not switched on for this shop yet. WhatsApp code above is the main road, or try the demo shop." }, 501);
+      return sendJson(res, { ok: true, configured: true, config });
+    }
+    if (url.pathname === "/api/auth/google" && req.method === "POST") {
+      try {
+        const input = JSON.parse((await readBody(req)) || "{}");
+        const user = await verifyFirebaseIdToken(input.idToken);
+        return sendJson(res, { ok: true, session: googleSession(user) });
+      } catch (error) {
+        return sendJson(res, { ok: false, error: error.message || "Google sign in did not finish. Try WhatsApp code or the demo shop." }, firebaseConfigured() ? 401 : 501);
+      }
     }
     if (url.pathname === "/api/auth/start" && req.method === "POST") {
       const input = JSON.parse((await readBody(req)) || "{}");

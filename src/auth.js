@@ -109,3 +109,7 @@ export function phoneSession(phone, channel, now = Date.now()) {
     createdAt: now,
   };
 }
+
+export function googleSession(user, now = Date.now()) {
+  return { token: crypto.randomBytes(24).toString("hex"), shop: "Your shop", role: "owner", email: user.email, name: user.name || "", provider: "firebase-google", label: "Signed in with Google.", createdAt: now };
+}
