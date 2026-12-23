@@ -1,4 +1,6 @@
 import { runSyntheticAsrBenchmark } from "./asr-benchmark.js";
+import { runNoiseBenchmark } from "./noise-benchmark.js";
+import { buildLiveReadiness } from "./live-readiness.js";
 import { buildRelaySession } from "./monitor.js";
 import { buildLatencyWaterfall } from "./latency-waterfall.js";
 import { paymentLinkFallbackState } from "./payment-link.js";
@@ -62,6 +64,18 @@ export const ARCHITECTURE_PROOF = [
     limit: "Call SID, confidence and latency are simulator assumptions. Real Twilio values from a provisioned number replace them before any live telephony claim.",
   },
   {
+    claim: "Noisy shop damage degrades to clarification or callback, not a guessed order",
+    mechanism: "Synthetic generator hum, market chatter and traffic corruption at five SNR levels runs through the real parser and normalizer. Exact, partial, wrong and unpriced outcomes are counted per profile, and the fallback policy is the live webhook policy: low confidence or unpriced reprompts once with an example, a second unclear turn becomes Needs callback, and a priced order cooks only after the readback gets a yes or keypad 1.",
+    evidence: "test/noise-benchmark.test.js",
+    limit: "Synthetic transcript damage, not recorded audio. SNR is a simulation parameter and confidence is modelled. Real acoustic proof needs consented noisy shop recordings through the live Twilio speech path.",
+  },
+  {
+    claim: "Live number config is checked before a number exists, secrets never shown",
+    mechanism: "Env validation checks presence and format for the voice number, account SID, auth token, webhook base URL, signature mode, Verify, WhatsApp sender and template, demo mode, CORS origins, payment template, Firebase and port. Twilio webhook signature validation is implemented with HMAC-SHA1 and enforces with one env flag once the token exists. The same report runs at GET /api/readiness/live and npm run check:live.",
+    evidence: "test/live-readiness.test.js",
+    limit: "Format checks cannot prove ownership, purchase, sender approval or a working call. Config ready for a test call is not live. Live needs an outside phone completing the full order loop.",
+  },
+  {
     claim: "A payment link fallback is prepared, never claimed sent",
     mechanism: "After confirmation the exact payment message is prepared with the order total in naira and kobo. With no provider configured there is no real link, only a labelled placeholder, send stays disabled, and the fallback is pay at the counter quoting the order number. Card details are never taken on the voice call.",
     evidence: "test/payment-link.test.js",
@@ -85,6 +99,8 @@ export const PROOF_SAMPLE_ORDER = {
 
 export function buildProofManifest(env = process.env) {
   const asr = runSyntheticAsrBenchmark();
+  const noise = runNoiseBenchmark();
+  const liveReadiness = buildLiveReadiness(env);
   const session = buildRelaySession();
   return {
     service: "ShopVoice",
@@ -98,6 +114,10 @@ export function buildProofManifest(env = process.env) {
       telephonyDebugSimulator: true,
       latencyMeasuredLive: false,
       asrSynthetic: true,
+      noiseBenchmarkSynthetic: true,
+      noiseRecordedAudio: false,
+      webhookSignatureEnforced: liveReadiness.webhook.signature.enforced,
+      liveConfigReadyForTestCall: liveReadiness.configReadyForTestCall,
     },
     asr: {
       synthetic: true,
@@ -121,10 +141,30 @@ export function buildProofManifest(env = process.env) {
       reproduce: "npm run benchmark:asr or GET /api/asr/benchmark",
       limits: [
         "It does not prove Twilio speech recognition hears Nigerian callers at the normalized rate. The hypotheses were written by hand, not produced by Twilio.",
-        "It does not cover accents, background noise, bad lines, code switching mid sentence, or dishes outside the Mama T menu.",
+        "It does not cover accents, bad lines, code switching mid sentence, or dishes outside the Mama T menu. Background noise is covered separately by the synthetic noise benchmark, which is also not recorded audio.",
         "The honest next step is consented recordings from real Nigerian callers through the actual Twilio speech path, scored with this same code and reported with the sample size.",
       ],
     },
+    noiseBenchmark: {
+      synthetic: true,
+      liveTwilioNumber: false,
+      recordedAudio: false,
+      speechEngineRan: false,
+      label: noise.label,
+      method: noise.method,
+      baseCases: noise.baseCases,
+      drawsPerCase: noise.drawsPerCase,
+      profiles: noise.profiles,
+      snrLevelsDb: noise.snrLevelsDb,
+      table: noise.table,
+      byProfile: noise.byProfile,
+      overall: noise.overall,
+      fallbackBehaviour: noise.fallbackBehaviour,
+      examples: noise.examples,
+      limits: noise.limits,
+      reproduce: noise.reproduce,
+    },
+    liveReadiness,
     architecture: ARCHITECTURE_PROOF,
     paymentLinkFallback: paymentLinkFallbackState(PROOF_SAMPLE_ORDER, env),
     paymentSettlementSandbox: preparedSandboxState(PROOF_SAMPLE_ORDER),

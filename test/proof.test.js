@@ -22,6 +22,10 @@ test("proof manifest is honest on every flag", () => {
     telephonyDebugSimulator: true,
     latencyMeasuredLive: false,
     asrSynthetic: true,
+    noiseBenchmarkSynthetic: true,
+    noiseRecordedAudio: false,
+    webhookSignatureEnforced: false,
+    liveConfigReadyForTestCall: false,
   });
   assert.equal(proof.paymentLinkFallback.sent, false);
   assert.equal(proof.paymentLinkFallback.link, null);

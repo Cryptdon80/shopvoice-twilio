@@ -10,8 +10,8 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - /monitor Live call monitor, Conversation Relay simulator with transcript, tool calls, latency, barge in truncation, DTMF confirm, latency waterfall and telephony debug panel (simulated Call SID, ASR confidence, per turn latency)
 - /report Owner daily report
 - /menu Menu prices and demo stock
-- /readiness Twilio number readiness updated checklist with status at a glance, telephony debug and payment settlement sandbox, no live number yet
-- /proof ASR methodology and results, isolation and idempotency architecture proof, payment link fallback prepared not sent, payment settlement sandbox prepared not live, telephony debug panel, simulator latency waterfall
+- /readiness Twilio number readiness updated checklist with status at a glance, env and config validation, webhook signature readiness, go live steps, telephony debug and payment settlement sandbox, no live number yet
+- /proof ASR methodology and results, synthetic noisy shop acoustic robustness, isolation and idempotency architecture proof, payment link fallback prepared not sent, payment settlement sandbox prepared not live, telephony debug panel, simulator latency waterfall
 
 ## Honest status
 
@@ -29,6 +29,8 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - Latency waterfall timings are simulator assumptions, not measured live call latency. Tool stages total 156 ms in the simulator.
 - Telephony debug panel is simulator only: Call SID CA-simulated-shopvoice-001 is simulated, ASR confidence and per turn latency are simulator assumptions.
 - Payment settlement sandbox is prepared, not live. A sandbox webhook can mark a confirmed slip PAID in sandbox only, not live money. No payment provider is connected.
+- Noisy shop benchmark is synthetic: generator hum, market chatter and traffic at +15 to -5 dB SNR, modelled transcript damage, 1,800 trials, parser exactness and fallback clarification per profile. Not recorded audio, no speech engine ran.
+- Live number config checks run at GET /api/readiness/live and npm run check:live, presence and format only, no secret shown. Webhook signature validation is implemented and enforces with TWILIO_VALIDATE_SIGNATURE=true plus the auth token. Config ready for a test call is not live.
 
 ## Routes
 
@@ -45,7 +47,9 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - POST /twilio/confirm
 - POST /twilio/status (call status callback, drop and duplicate safe)
 - GET /api/asr/benchmark (synthetic benchmark, labelled)
-- GET /api/proof (ASR method and results, architecture proof, payment fallback state, latency waterfall, honest flags)
+- GET /api/asr/noise-benchmark (synthetic noisy shop benchmark, labelled, no recorded audio)
+- GET /api/readiness/live (live number config readiness, no secrets, not live)
+- GET /api/proof (ASR method and results, noise benchmark, live readiness, architecture proof, payment fallback state, latency waterfall, honest flags)
 - GET /api/monitor/session (shop session required)
 - POST /api/monitor/simulate (shop session required)
 - POST /api/monitor/relay-event (shop session required, mock simulator intake)

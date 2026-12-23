@@ -34,6 +34,9 @@ import {
 import { whatsappReceiptState, whatsappSenderConfigured } from "./receipt.js";
 import { createReceiptDispatcher } from "./receipt-dispatch.js";
 import { runSyntheticAsrBenchmark } from "./asr-benchmark.js";
+import { runNoiseBenchmark } from "./noise-benchmark.js";
+import { buildLiveReadiness } from "./live-readiness.js";
+import { signatureMode, verifyTwilioSignature, webhookUrlFor } from "./twilio-signature.js";
 import { buildProofManifest } from "./proof.js";
 import { paymentLinkFallbackState } from "./payment-link.js";
 import { createPaymentSettlementSandbox } from "./payment-settlement.js";
@@ -268,6 +271,22 @@ export const server = http.createServer(async (req, res) => {
       // number and no real caller recording sits behind these numbers.
       return sendJson(res, runSyntheticAsrBenchmark());
     }
+    if (url.pathname === "/api/asr/noise-benchmark") {
+      // Synthetic noisy shop benchmark: generator hum, market chatter
+      // and traffic at labelled SNR levels, modelled transcript
+      // damage scored by the real parser. No audio, no speech engine,
+      // no live number. Rows are left out here to keep the payload
+      // readable; npm run benchmark:noise prints the same summary.
+      const { rows, ...noise } = runNoiseBenchmark();
+      return sendJson(res, noise);
+    }
+    if (url.pathname === "/api/readiness/live") {
+      // Live number config readiness, presence and format only. No
+      // secret value leaves the server, a configured number is
+      // masked, and live stays false until an outside phone completes
+      // the full order loop. Same code as npm run check:live.
+      return sendJson(res, buildLiveReadiness());
+    }
     if (url.pathname === "/api/orders") {
       const guard = guardOrReply(req, res);
       if (!guard) return;
@@ -491,18 +510,53 @@ export const server = http.createServer(async (req, res) => {
       return sendJson(res, { ...result, order: publicOrder(order) });
     }
 
+    if (url.pathname.startsWith("/twilio/")) {
+      // Webhook signature readiness. The validator is implemented and
+      // tested; enforcement switches on with TWILIO_VALIDATE_SIGNATURE
+      // =true plus the auth token, the day a live number exists.
+      // Until then unsigned synthetic payloads are accepted, because
+      // no live number can be impersonated yet. When enforced, a bad
+      // or missing X-Twilio-Signature gets 403 before any slip, call
+      // session or caller number is trusted. The body is read once
+      // here and handed to the handlers below.
+      const signature = signatureMode();
+      if (req.method === "POST") {
+        req.twilioParams = new URLSearchParams(await readBody(req));
+        if (signature.enforced) {
+          const signedUrl = webhookUrlFor({ pathname: url.pathname, headers: req.headers });
+          const valid = verifyTwilioSignature({
+            authToken: process.env.TWILIO_AUTH_TOKEN,
+            url: signedUrl,
+            params: req.twilioParams,
+            signature: req.headers["x-twilio-signature"],
+          });
+          if (!valid) {
+            if (url.pathname === "/twilio/status") {
+              return sendJson(res, { ok: false, error: "Invalid Twilio signature. Nothing changed." }, 403);
+            }
+            return send(res, "text/xml", twiml("<Say>Sorry, this call could not be verified. The shop will call you back.</Say>"), 403);
+          }
+        }
+      } else if (signature.enforced) {
+        // Twilio signs the full URL on GET webhooks. ShopVoice webhooks
+        // are configured POST in the console, so a GET while enforced
+        // is refused instead of guessed at.
+        return send(res, "text/xml", twiml("<Say>Sorry, this call could not be verified. The shop will call you back.</Say>"), 403);
+      }
+    }
+
     if (url.pathname === "/twilio/voice") {
       // Greeting only. No slip is created here, so a retried voice
       // webhook can never duplicate an order. The session records
       // that this CallSid was greeted.
-      const params = req.method === "POST" ? new URLSearchParams(await readBody(req)) : new URLSearchParams();
+      const params = req.method === "POST" ? (req.twilioParams || new URLSearchParams()) : new URLSearchParams();
       const callSid = params.get("CallSid") || url.searchParams.get("CallSid") || "";
       if (callSid) callSessions.start(callSid, { caller: params.get("From") || "Phone caller" });
       return send(res, "text/xml", twiml(gather("/twilio/order", "Welcome to Mama T Kitchen. Wetin you wan order today? You fit talk anytime, I dey listen.")));
     }
 
     if (url.pathname === "/twilio/order" && req.method === "POST") {
-      const params = new URLSearchParams(await readBody(req));
+      const params = req.twilioParams || new URLSearchParams();
       const callSid = params.get("CallSid") || `call-${Date.now()}`;
       const speech = params.get("SpeechResult") || "";
       const confidence = Number(params.get("Confidence") || 1);
@@ -548,7 +602,7 @@ export const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === "/twilio/confirm" && req.method === "POST") {
-      const params = new URLSearchParams(await readBody(req));
+      const params = req.twilioParams || new URLSearchParams();
       const callSid = params.get("CallSid") || "";
       const session = callSessions.get(callSid);
       const order = orders.find((item) => item.id === session?.orderId);
@@ -616,7 +670,7 @@ export const server = http.createServer(async (req, res) => {
       // stays with the kitchen, and duplicates change nothing.
       // Production must validate the Twilio signature before this
       // CallSid is trusted. See docs/twilio-number-readiness.md.
-      const params = new URLSearchParams(await readBody(req));
+      const params = req.twilioParams || new URLSearchParams();
       const callSid = params.get("CallSid") || "";
       const callStatus = params.get("CallStatus") || "";
       const session = callSessions.get(callSid);

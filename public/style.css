@@ -1086,3 +1086,30 @@ body.guard-locked .notes, body.guard-locked .elite { display: none; }
 .debugturn-label{grid-column:1/-1}
 .readiness .statusgrid{grid-template-columns:1fr}
 }
+
+/* Synthetic noisy shop table (proof) and live config checks (readiness) */
+.noisetablewrap{overflow-x:auto;margin:14px 0;border:1.5px solid var(--line);border-radius:16px;background:#fffaf0}
+.noisetable{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
+.noisetable th,.noisetable td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;color:var(--muted);font-weight:650}
+.noisetable th:first-child,.noisetable td:first-child{text-align:left}
+.noisetable thead th{color:var(--ink);font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:#fdf0e4}
+.noisetable tbody td strong{color:var(--ink);font-size:15.5px}
+.noisetable .noisegroup th{text-align:left;background:#e5f6ec;color:var(--ink);font-size:14px;letter-spacing:.02em}
+.noisetable tbody tr:last-child td{border-bottom:0}
+.configchecks{margin-top:14px}
+.configgroup{margin:18px 0 8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-dark)}
+.configcheck{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:16px 16px 16px 5px;padding:13px 15px;margin:9px 0;background:#fff}
+.configcheck strong{display:block;color:var(--ink);font-size:15.5px;margin-bottom:3px}
+.configcheck p{margin:0;font-size:14px}
+.configcheck .configfix{margin-top:6px;font-weight:700;color:#7c2d12}
+.configpill{flex:none;font-size:10.5px;font-weight:900;letter-spacing:.1em;padding:5px 9px;border-radius:999px;border:1.5px solid var(--ink);background:#e8e2d4;color:var(--ink);margin-top:2px}
+.config-ready .configpill{background:#dcf7e8}
+.config-warning .configpill{background:#fff3bf}
+.config-invalid .configpill{background:#ffe0ec}
+.config-owner_step .configpill{background:#ffe0ec}
+.readiness .checkcard ol{padding-left:22px}
+@media(max-width:760px){
+.configcheck{flex-direction:column;gap:8px}
+.noisetable{min-width:620px;font-size:13px}
+.noisetable th,.noisetable td{padding:8px 10px}
+}

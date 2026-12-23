@@ -28,8 +28,8 @@ That is the whole demo. No account creation, no settings maze.
 - `/report` Report: owner daily report from the same counter slips.
 - `/menu` Menu: exact items, prices and demo stock the parser uses.
 - `/signin` Sign in: WhatsApp code first for local shops, SMS and voice call fallbacks, Google optional, and Try demo shop with no signup for judges.
-- `/readiness` Twilio number readiness, updated checklist: status at a glance (ready in code, simulator only, sandbox only, owner step only, not started), provisioning, Conversation Relay, telephony debug panel, Verify, WhatsApp sender, payment settlement sandbox, judge test access, costs and card risks. No live number yet.
-- `/proof` Proof: ASR methodology and results, isolation and idempotency architecture proof with evidence and limits, payment link fallback prepared not sent, payment settlement sandbox prepared not live, telephony debug panel, and the simulator latency waterfall. Machine readable at `GET /api/proof`.
+- `/readiness` Twilio number readiness, updated checklist: status at a glance (ready in code, simulator only, sandbox only, owner step only, not started), env and config validation painted live from `GET /api/readiness/live`, webhook signature readiness, go live steps in order, provisioning, Conversation Relay, telephony debug panel, Verify, WhatsApp sender, payment settlement sandbox, judge test access, costs and card risks. No live number yet.
+- `/proof` Proof: ASR methodology and results, synthetic noisy shop acoustic robustness table, isolation and idempotency architecture proof with evidence and limits, payment link fallback prepared not sent, payment settlement sandbox prepared not live, telephony debug panel, and the simulator latency waterfall. Machine readable at `GET /api/proof`.
 
 Clean routes and `.html` routes both work on the Node server.
 
@@ -96,7 +96,7 @@ Full checklist: [docs/twilio-number-readiness.md](docs/twilio-number-readiness.m
 
 - [ ] Confirm trial limits and promo balance in the console. Promo credit review is after 4 January 2027, promo credit expires 25 January 2027, deadline is 26 January 2027 at 02:00 WAT.
 - [ ] Owner decides trial upgrade. Card and identity steps are the owner step only, never in chat or code. Set low balance alerts, auto recharge off unless the owner caps it.
-- [ ] Buy one voice capable number, check country documents, rental and per minute prices in the console, point voice webhook to `POST https://shopvoice-twilio.fly.dev/twilio/voice`, add status callback and Twilio signature validation.
+- [ ] Buy one voice capable number, check country documents, rental and per minute prices in the console, point voice webhook to `POST https://shopvoice-twilio.fly.dev/twilio/voice`, add status callback, set env on the API host, run `npm run check:live` until blockers clear, then set `TWILIO_VALIDATE_SIGNATURE=true` so webhook signatures enforce.
 - [ ] Conversation Relay first: TwiML Connect to a `wss://` websocket handling setup, prompt, interrupt, dtmf and error. Map called number to shop tenant server side. Keep Gather plus keypad as fallback. Media Streams only if raw audio control is truly needed.
 - [ ] Verify service for sign in codes. WhatsApp sender registration plus approved template for receipts. Caller opt in recorded before any send.
 - [ ] Judge access only after an outside phone completes the full loop. Publish number, WAT calling hours, example order and simulator fallback. Name international call charges plainly.
@@ -111,6 +111,8 @@ Full checklist: [docs/twilio-number-readiness.md](docs/twilio-number-readiness.m
 - Usual memory, stock levels and bargain floors are seeded demo data in code. A real shop sets them from its own menu and customer consent records.
 - Conversation Relay transport is not connected to a live number yet. The monitor is a labelled simulator with real tool calls, not a live call recording. The telephony debug panel Call SID is simulated and its ASR confidence and per turn latency are simulator assumptions.
 - Payment settlement is a sandbox only. A sandbox webhook can mark a confirmed slip PAID in sandbox only, not live money. No payment provider, checkout, card or bank is connected.
+- Noisy shop numbers are synthetic. SNR is a simulation parameter for transcript damage, not measured audio, and synthetic confidence is modelled, not Twilio output.
+- Config checks prove presence and format only. Config ready for a test call is not live, and a configured number is not a verified number.
 
 ## Why this fits the rubric
 
@@ -139,6 +141,18 @@ Synthetic Nigerian ASR benchmark: 24 hand written mishearing lines, labelled syn
 ## Call drop and webhook retry idempotency
 
 One call session per CallSid in `src/call-session.js`. A retried order webhook returns the same readback for the same slip and creates nothing. A retried correction, yes, no or cancel returns the recorded outcome without applying the change twice, so an add correction can never add twice. A terminal status callback to `POST /twilio/status` closes the call: an unconfirmed slip becomes Needs callback, a confirmed slip stays with the kitchen, a cancelled slip stays cancelled, and duplicate status callbacks change nothing. Late confirmation after a drop cannot resurrect the slip. Sessions are retained in memory for 24 hours. Proven with synthetic webhook payloads in `test/call-drop.test.js`, not with a real call, because no live Twilio number exists yet.
+
+## Noisy shop acoustic robustness, synthetic
+
+Mama T shop is not quiet, so the parser is benchmarked under modelled noise, labelled synthetic everywhere it appears. Generator hum, market chatter and traffic and horns at +15, +10, +5, 0 and -5 dB SNR damage the same 24 synthetic reference lines through a seeded corruption model, five draws per cell, 1,800 trials, scored by the real parser and menu aware normalizer. No audio was recorded, mixed or played, and no speech engine ran. SNR sets corruption severity and the modelled ASR confidence centre.
+
+Headline shape, synthetic: exactness runs from 91.7% under generator hum at +15 dB to 24.2% under market chatter at -5 dB. At busy shop level, +5 dB, exact is 70% generator, 60.8% traffic, 47.5% market. Market chatter is the only profile that prices wrong extras, because the noise is also words. Generator hum and traffic lose items instead, landing in partial or unpriced. At -5 dB, clarification reprompt comes first in 85.8% to 94.2% of trials, which is the intended behaviour: a callback slip beats a guessed order. Fallback is the live webhook policy: confidence below 0.35 or an unpriced order reprompts once with an example, a second unclear turn becomes Needs callback, a partial or wrong parse is caught at the readback for correction or a no, and nothing cooks without a yes or press 1. Menu rules hold inside the noise: swallow with efo riro is never counted as one efo riro, amala is counted in wraps. Full table, profiles, worked examples and limits are in [docs/noise-benchmark.md](docs/noise-benchmark.md) and on the `/proof#noise` page. Reproduce with `npm run benchmark:noise` or `GET /api/asr/noise-benchmark`. A real acoustic claim still needs consented recordings from real callers in a noisy shop through the actual Twilio speech path.
+
+## Live number readiness: config validation and signature
+
+No live Twilio number is provisioned or verified yet. What can be checked today is checked today, by the same code three ways: `GET /api/readiness/live`, `npm run check:live` on the API host, and the live report painted on the `/readiness` page. Checks read presence and format only for the voice number, account SID, auth token, webhook base URL, signature mode, enhanced speech with its surcharge warning, Verify service, WhatsApp sender and template, demo mode which must be off for a live shop, CORS origins with wildcards refused, payment link template, Firebase Google config and port. Each item reports ready, warning, invalid or owner step, with the fix. No secret value is ever returned or printed, and a configured number is masked to its last four digits. `npm run check:live -- --strict` exits with a failure code while go live blockers remain.
+
+Webhook signature validation is implemented in `src/twilio-signature.js` with no dependency: HMAC-SHA1 over the exact webhook URL plus sorted POST parameter names and values, base64, constant time compare. Enforcement is one env flag, on purpose. While no live number exists, unsigned synthetic payloads are accepted. Set `TWILIO_VALIDATE_SIGNATURE=true` with `TWILIO_AUTH_TOKEN` on the API host and every `POST /twilio/*` webhook must carry a valid `X-Twilio-Signature` or it gets 403 before any slip or caller number is trusted. Set `TWILIO_WEBHOOK_BASE_URL` to the exact console origin, because the signed URL must match character for character. Go live steps in order, from trial check and owner upgrade through number purchase, env, signature enforcement, outside phone test, failure paths and judge publication, are in [docs/twilio-number-readiness.md](docs/twilio-number-readiness.md) section 11 and on the `/readiness` page. Config ready for a test call is still not live.
 
 ## Licence
 

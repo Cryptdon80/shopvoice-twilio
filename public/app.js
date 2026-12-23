@@ -1137,3 +1137,67 @@ function startMonitor() {
 }
 
 startMonitor();
+
+/* Live number config report on the readiness page. Same checks as
+   npm run check:live, served by GET /api/readiness/live. Presence and
+   format only: the API never returns a secret value, and this painter
+   builds DOM with textContent, never innerHTML from the payload.
+   Not live until an outside phone completes the full order loop. */
+async function paintLiveConfigChecks() {
+  const box = document.querySelector("#live-config-checks");
+  const summary = document.querySelector("#live-config-summary");
+  if (!box) return;
+  const statusLabel = {
+    ready: "READY",
+    warning: "WARNING",
+    invalid: "INVALID",
+    owner_step: "OWNER STEP",
+  };
+  try {
+    const report = await apiJson("/api/readiness/live");
+    if (summary) {
+      summary.textContent = report.configReadyForTestCall
+        ? "Config is ready for a test call. Still not live until an outside phone completes the full order loop."
+        : `Not live. ${report.summary.ready} ready, ${report.summary.warning} warning, ${report.summary.invalid} invalid, ${report.summary.owner_step} owner step. ${report.blockers.length} go live blocker${report.blockers.length === 1 ? "" : "s"}: ${report.blockers.map((blocker) => blocker.label).join("; ")}.`;
+    }
+    box.textContent = "";
+    let group = "";
+    for (const check of report.checks) {
+      if (check.group !== group) {
+        group = check.group;
+        const heading = document.createElement("h4");
+        heading.className = "configgroup";
+        heading.textContent = group;
+        box.appendChild(heading);
+      }
+      const row = document.createElement("div");
+      row.className = `configcheck config-${check.status}`;
+      const pill = document.createElement("span");
+      pill.className = "configpill";
+      pill.textContent = statusLabel[check.status] || check.status;
+      const body = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = check.label;
+      const detail = document.createElement("p");
+      detail.textContent = check.detail;
+      body.append(title, detail);
+      if (check.status !== "ready") {
+        const fix = document.createElement("p");
+        fix.className = "configfix";
+        fix.textContent = `Fix: ${check.fix}`;
+        body.appendChild(fix);
+      }
+      row.append(pill, body);
+      box.appendChild(row);
+    }
+    const foot = document.createElement("p");
+    foot.className = "configfix";
+    foot.textContent = `Signature mode: ${report.webhook.signature.mode}. Voice webhook: POST ${report.webhook.voiceUrl}. Status callback: POST ${report.webhook.statusUrl}. Reproduce on the API host with npm run check:live.`;
+    box.appendChild(foot);
+  } catch {
+    if (summary) {
+      summary.textContent = "Live config report could not load from the API. The headline stands: no live number yet. Run npm run check:live on the API host for the same checks.";
+    }
+  }
+}
+paintLiveConfigChecks();

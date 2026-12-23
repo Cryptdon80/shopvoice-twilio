@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Twilio number readiness | ShopVoice</title>
-  <meta name="description" content="ShopVoice Twilio number readiness checklist, updated: status at a glance, provisioning, Conversation Relay, telephony debug panel, Verify, WhatsApp sender, payment settlement sandbox, judge test access, costs and honest claim rules. No live number yet.">
+  <meta name="description" content="ShopVoice Twilio number readiness checklist, updated: status at a glance, env and config validation, webhook signature readiness, go live steps, provisioning, Conversation Relay, telephony debug panel, Verify, WhatsApp sender, payment settlement sandbox, judge test access, costs and honest claim rules. No live number yet.">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
   <script>document.documentElement.classList.add("js");</script>
@@ -20,7 +20,7 @@
     <section class="pagehero reveal">
       <p class="proofpill"><span class="dot"></span>TWILIO READINESS · NO LIVE NUMBER YET</p>
       <h1>Ready for the number.<br>Honest before it.</h1>
-      <p class="highlight"><mark>Webhook ready. Debug panel ready. Settlement sandbox ready. Nothing live claimed.</mark></p>
+      <p class="highlight"><mark>Webhook ready. Signature validator ready. Config checks ready. Nothing live claimed.</mark></p>
       <p class="sub">No live Twilio number is provisioned or verified for ShopVoice yet. This page is the checklist from here to a judge dialable number, with the costs and card risks named before anyone spends.</p>
       <span class="pagebadge">Promo credit expires 25 Jan 2027</span>
     </section>
@@ -31,12 +31,61 @@
 
       <h3>Status at a glance, updated checklist</h3>
       <div class="statusgrid">
-        <div class="statuscard"><small>READY IN CODE</small><strong>Voice webhook, parser, counter, tenant guard</strong><p>Gather speech and keypad, corrections, barge in handling, call drop and retry idempotency per CallSid, proven with synthetic payloads.</p></div>
-        <div class="statuscard status-sim"><small>SIMULATOR ONLY</small><strong>Monitor, telephony debug, ASR benchmark</strong><p>Conversation Relay shaped events, simulated Call SID, ASR confidence and per turn latency, synthetic WER. None of it measured on a live call.</p></div>
+        <div class="statuscard"><small>READY IN CODE</small><strong>Voice webhook, parser, counter, tenant guard, signature validator, config checks</strong><p>Gather speech and keypad, corrections, barge in handling, call drop and retry idempotency per CallSid, Twilio HMAC-SHA1 signature validation behind one env flag, and env validation at <code>GET /api/readiness/live</code>. Proven with synthetic payloads and tests.</p></div>
+        <div class="statuscard status-sim"><small>SIMULATOR ONLY</small><strong>Monitor, telephony debug, ASR and noise benchmarks</strong><p>Conversation Relay shaped events, simulated Call SID, ASR confidence and per turn latency, synthetic WER, and synthetic noisy shop accuracy for generator hum, market chatter and traffic. None of it measured on a live call or recorded audio.</p></div>
         <div class="statuscard status-sim"><small>SANDBOX ONLY</small><strong>Payment settlement to PAID in sandbox</strong><p>Reference, amount and currency checked webhook settles once in the sandbox. No provider, card or live money behind it.</p></div>
         <div class="statuscard status-owner"><small>OWNER STEP ONLY</small><strong>Number purchase, card, KYC, provider keys</strong><p>Trial upgrade, number rental, WhatsApp sender approval and payment provider onboarding need the account owner. Never in chat or code.</p></div>
         <div class="statuscard status-blocked"><small>NOT STARTED</small><strong>Live number, live Relay, sent receipt, live payment</strong><p>Each waits on its owner step plus an end to end test. No claim until the test passes.</p></div>
         <div class="statuscard"><small>NEXT PROOF</small><strong>One outside phone, full order loop</strong><p>Dial, order, hear the total, press 1, see the New slip, then replace every simulator field with the real call values.</p></div>
+      </div>
+
+
+      <div class="checkcard" id="env-config">
+        <h3>Env and config validation, checked today</h3>
+        <p>The live number will need configuration that can be checked right now, before any number exists. <code>GET /api/readiness/live</code> and <code>npm run check:live</code> run the same checks: presence and format only, no secret value ever shown, a configured number masked to its last four digits. Each item reports ready, warning, invalid or owner step, with the fix. <code>npm run check:live -- --strict</code> exits with a failure code while go live blockers remain, so it can gate a deploy.</p>
+        <ul>
+          <li>Checked: <code>TWILIO_VOICE_NUMBER</code>, <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_WEBHOOK_BASE_URL</code>, <code>TWILIO_VALIDATE_SIGNATURE</code>, <code>TWILIO_ENHANCED_SPEECH</code> with its surcharge warning, <code>TWILIO_VERIFY_SERVICE_SID</code>, <code>TWILIO_WHATSAPP_FROM</code>, <code>TWILIO_WHATSAPP_CONTENT_SID</code>, <code>AUTH_DEMO_MODE</code> which must be off for a live shop, <code>CORS_ORIGINS</code> with wildcards refused, <code>SHOPVOICE_PAYMENT_LINK_TEMPLATE</code>, Firebase Google config, and <code>PORT</code>.</li>
+          <li>Format checks cannot prove ownership, purchase, or sender approval. Those live in the Twilio console. Config ready for a test call is still not live.</li>
+        </ul>
+        <p class="statusline" id="live-config-summary">Live config report loading from the API. If it cannot load, run npm run check:live on the API host.</p>
+        <div id="live-config-checks" class="configchecks" aria-live="polite">
+          <p>Checks load here from <code>GET /api/readiness/live</code>. The headline before they load is the same either way: no live number yet, and the blockers are the number purchase, the account credentials, and switching signature enforcement on.</p>
+        </div>
+      </div>
+
+      <div class="checkcard" id="webhook-signature">
+        <h3>Webhook signature readiness</h3>
+        <ul>
+          <li>Implemented now, no dependency: Twilio signs each webhook with HMAC-SHA1 over the exact webhook URL plus the sorted POST parameter names and values, base64, in the <code>X-Twilio-Signature</code> header. ShopVoice verifies it in <code>src/twilio-signature.js</code>, constant time compare, tested against an independent recomputation and tampered payloads.</li>
+          <li>Enforcement is one env flag, on purpose. Today no live number exists and synthetic payloads carry no signature, so unsigned requests are accepted. Set <code>TWILIO_VALIDATE_SIGNATURE=true</code> with <code>TWILIO_AUTH_TOKEN</code> on the API host and every <code>POST /twilio/*</code> webhook must carry a valid signature or it gets 403 before any slip, call session or caller number is trusted. GET webhooks are refused while enforced, because ShopVoice webhooks are configured POST in the console.</li>
+          <li>Modes the config check reports: off with no token, ready not enforced with a token but no flag, enforced with both, misconfigured when the flag is set without a token or to anything but true or false. Anything but enforced blocks go live.</li>
+          <li>The signed URL must match the console URL character for character, including https. Set <code>TWILIO_WEBHOOK_BASE_URL</code> to that exact origin. If the first real call gets 403, the console URL and the base URL differ. Fix that before touching anything else.</li>
+        </ul>
+      </div>
+
+      <div class="checkcard" id="go-live-steps">
+        <h3>Go live steps, in order</h3>
+        <ol>
+          <li>Owner checks trial status, promo balance and limits in the console. A trial number that only reaches verified callers is not judge ready.</li>
+          <li>Owner decides the upgrade. Card and identity steps are the owner step only. Low balance alert on, auto recharge off unless the owner caps it.</li>
+          <li>Owner buys one voice capable number, checks country documents, rental and per minute prices in the console, records them, names the number clearly.</li>
+          <li>Point the voice webhook to <code>POST /twilio/voice</code> and the status callback to <code>POST /twilio/status</code> on the API host. Confirm <code>GET /health</code> answers first.</li>
+          <li>Set env on the API host only: <code>TWILIO_VOICE_NUMBER</code>, <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_WEBHOOK_BASE_URL</code>. Run <code>npm run check:live</code> and clear every invalid and owner step item.</li>
+          <li>Set <code>TWILIO_VALIDATE_SIGNATURE=true</code>, place a test call, confirm a valid signature passes and an unsigned request gets 403.</li>
+          <li>Test from a phone that is not the owner phone: two jollof and one cold zobo, 7,800 naira total, press 1, New slip, then Cooking and Ready as the signed in owner.</li>
+          <li>Test the failure paths on the live number: no, press 2, silence, mid readback correction, sold out beans pivot, dropped call before confirming.</li>
+          <li>Capture the first real call in the telephony debug panel, replace simulator values, state the sample size, then remove the simulator label.</li>
+          <li>Only then publish judge instructions with calling hours in WAT, an example order, the simulator fallback, and plain wording on international call charges.</li>
+          <li>Check balance daily through judging. Promo credit expires 25 January 2027, before the deadline. Release the number after the hackathon if it is not going into real shop use.</li>
+        </ol>
+      </div>
+
+      <div class="checkcard" id="noisy-shop">
+        <h3>Noisy shop robustness, synthetic until a real call</h3>
+        <ul>
+          <li>Generator hum, market chatter and traffic at +15 to -5 dB SNR, modelled transcript damage scored by the real parser: 1,800 synthetic trials, exact from 91.7% under generator hum at +15 dB down to 24.2% under market chatter at -5 dB, with clarification and callback taking over as noise rises. Full table on the <a href="/proof#noise">proof page</a>, method in <code>docs/noise-benchmark.md</code>, reproduce with <code>npm run benchmark:noise</code> or <code>GET /api/asr/noise-benchmark</code>.</li>
+          <li>Labelled synthetic everywhere. No audio was recorded and no speech engine ran. On the first live calls, compare real transcripts and Twilio confidence against this table, tune the 0.35 reprompt line, and only then talk about real acoustic performance.</li>
+        </ul>
       </div>
 
       <div class="checkcard">
@@ -135,6 +184,8 @@
         <li>No judge ready claim while trial limits block unverified callers.</li>
         <li>No live telephony claim from the debug panel. Simulated Call SID, ASR confidence and latency stay labelled simulator until a real call replaces them.</li>
         <li>No paid claim from the settlement sandbox. PAID in sandbox only is not live money, not revenue, and not a provider confirmation.</li>
+        <li>No live claim from config checks. Ready for a test call is not live, a configured number is not a verified number, and signature enforcement proves requests came from Twilio, not that a call completed.</li>
+        <li>No acoustic claim from the noise benchmark. Synthetic SNR is a simulation parameter until consented noisy shop recordings run through the live speech path.</li>
       </ul>
       <p>Full checklist with tenant and data readiness: <code>docs/twilio-number-readiness.md</code> in the repo.</p>
     </section>
