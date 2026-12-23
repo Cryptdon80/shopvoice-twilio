@@ -137,3 +137,16 @@ test("Fly API answers Vercel preflight and cross origin order simulate", async (
   assert.equal(health.headers.get("access-control-allow-origin"), origin);
   assert.equal((await health.json()).ok, true);
 });
+
+test("inner page headings shrink while home hero stays big and unchanged", () => {
+  const css = read("public/style.css");
+  const home = read("public/index.html");
+  assert.match(home, /<body data-page="home">/);
+  assert.match(home, /<h1>Mama T is cooking\.<br>The phone keeps ringing\.<\/h1>/);
+  assert.match(css, /body:not\(\[data-page="home"\]\) h1\{font-size:clamp\(34px,4\.2vw,52px\)/);
+  assert.match(css, /body:not\(\[data-page="home"\]\) h2\{font-size:clamp\(26px,3\.4vw,36px\)\}/);
+  assert.match(css, /body:not\(\[data-page="home"\]\) h1\{font-size:clamp\(32px,9vw,40px\)\}/);
+  for (const page of ["order", "counter", "menu", "report", "signin"]) {
+    assert.match(read(`public/${page}.html`), new RegExp(`<body data-page="${page}">`));
+  }
+});
