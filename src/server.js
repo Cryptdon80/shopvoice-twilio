@@ -34,6 +34,8 @@ import {
 import { whatsappReceiptState, whatsappSenderConfigured } from "./receipt.js";
 import { createReceiptDispatcher } from "./receipt-dispatch.js";
 import { runSyntheticAsrBenchmark } from "./asr-benchmark.js";
+import { buildProofManifest } from "./proof.js";
+import { paymentLinkFallbackState } from "./payment-link.js";
 import {
   applyCallDrop,
   callEventFingerprint,
@@ -119,7 +121,7 @@ function publicOrder(order) {
   // Caller number, CallSid and raw dispatch internals never leave the
   // server. The receipt summary carries status and attempts only.
   const { callerPhone, callSid, receiptDispatch, ...safe } = order;
-  return { ...safe, receiptDelivery: whatsappReceiptState(order) };
+  return { ...safe, receiptDelivery: whatsappReceiptState(order), paymentLinkFallback: paymentLinkFallbackState(order) };
 }
 
 // Code delivery. Twilio Verify sends the same code by WhatsApp, SMS, or
@@ -248,6 +250,13 @@ export const server = http.createServer(async (req, res) => {
       return sendJson(res, { ok: true, service: "ShopVoice", orders: orders.length });
     }
     if (url.pathname === "/api/menu") return sendJson(res, MENU);
+    if (url.pathname === "/api/proof") {
+      // ASR methodology and results, isolation and idempotency proof,
+      // payment link fallback state and the simulator latency
+      // waterfall. Honest flags ride along: no live number, nothing
+      // sent, latency assumed not measured.
+      return sendJson(res, buildProofManifest());
+    }
     if (url.pathname === "/api/asr/benchmark") {
       // Synthetic Nigerian ASR benchmark. Hand written mishearings,
       // labelled as such in every field that matters. No live Twilio
@@ -601,9 +610,9 @@ export const server = http.createServer(async (req, res) => {
       });
     }
 
-    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html", "/monitor": "monitor.html", "/readiness": "readiness.html" };
+    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html", "/monitor": "monitor.html", "/readiness": "readiness.html", "/proof": "proof.html" };
     const file = routes[url.pathname] || url.pathname.slice(1);
-    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "monitor.html", "readiness.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
+    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "monitor.html", "readiness.html", "proof.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
       return send(res, "text/plain", "Not found", 404);
     }
     const types = {

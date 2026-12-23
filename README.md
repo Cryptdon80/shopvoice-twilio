@@ -29,6 +29,7 @@ That is the whole demo. No account creation, no settings maze.
 - `/menu` Menu: exact items, prices and demo stock the parser uses.
 - `/signin` Sign in: WhatsApp code first for local shops, SMS and voice call fallbacks, Google optional, and Try demo shop with no signup for judges.
 - `/readiness` Twilio number readiness: provisioning, Conversation Relay, Verify, WhatsApp sender, judge test access, costs and card risks. No live number yet.
+- `/proof` Proof: ASR methodology and results, isolation and idempotency architecture proof with evidence and limits, payment link fallback prepared not sent, and the simulator latency waterfall. Machine readable at `GET /api/proof`.
 
 Clean routes and `.html` routes both work on the Node server.
 
@@ -170,3 +171,12 @@ FIREBASE_STORAGE_BUCKET
 ```
 
 `VITE_FIREBASE_*` names are also accepted. In Firebase Console, Authentication, Sign in method, enable Google. In Authentication, Settings, Authorized domains, add `shopvoice-twilio.vercel.app`, `shopvoice-twilio.fly.dev`, and `localhost` for local testing. WhatsApp code remains the main road and demo shop needs no signup if Firebase is not configured.
+
+## Proof page, payment link fallback and latency waterfall
+
+`/proof` gathers the four checks a judge can verify without trusting a claim, and `GET /api/proof` returns the same manifest as JSON with honest flags: no live Twilio number, no live Conversation Relay, no receipt sent, no payment link sent, latency not measured live, ASR synthetic.
+
+1. **ASR methodology and results.** Corpus, WER definition, raw versus normalized passes, parse exactness scored separately, five negative controls, worked examples, and what the benchmark does not prove. Numbers match `docs/asr-benchmark.md` and `GET /api/asr/benchmark`.
+2. **Isolation and idempotency architecture proof.** Each claim names its mechanism, the test file that proves it, and the limit that still applies: tenant scoping, CallSid webhook retry replay, call drop closure, receipt dispatch at most once, payload stripping and per tenant retention, payment link prepared only.
+3. **Payment link fallback, prepared not sent.** A voice call never collects card details. After confirmation the exact payment message is prepared in `src/payment-link.js` with the total in naira and kobo, and every counter slip shows it. No payment provider is configured, so there is no real link, only a labelled placeholder, send stays disabled with the reasons shown, and the fallback is pay at the counter quoting the order number. Setting `SHOPVOICE_PAYMENT_LINK_TEMPLATE` to an https URL containing `{orderId}` (optionally `{amountKobo}` and `{totalNaira}`) fills the preview link only. Plain http, embedded credentials, unknown placeholders and shared links without an order id are refused. Even with a template the state stays Prepared, not sent until dispatch exists, the caller opted in, and the provider confirms the link for that order and amount.
+4. **Latency waterfall.** `src/latency-waterfall.js` turns the monitor session into one bar per timed stage, placed where it falls in the 6.1 second simulated call, with design budgets beside simulator values. Stage timings are assumptions, not measured live call latency. After a real call, measured stage times replace them with the sample size stated.

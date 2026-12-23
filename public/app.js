@@ -190,6 +190,23 @@ function demoReceiptState(order) {
     consentNote: "WhatsApp receipts need caller opt in first. ShopVoice only sends to a caller who agreed to WhatsApp messages from this shop, on the number they called from.",
   };
 }
+function demoPaymentLinkState(order) {
+  // Browser demo fallback mirrors the server rule: the payment link
+  // message is prepared, not sent, there is no real link, and the
+  // fallback is pay at the counter quoting the order number.
+  const message = `${demoReceiptMessage(order)}\nPay ${money(order.total)} here: [payment link not created yet]\nIf the link does not open, pay at the counter when you collect. Quote your order number.`;
+  return {
+    state: "prepared_not_sent",
+    label: "Payment link prepared, not sent",
+    sent: false,
+    sendEnabled: false,
+    link: null,
+    linkIsPlaceholder: true,
+    message,
+    reason: "No payment provider is configured yet, caller opt in is not recorded for this order, and no payment link dispatch is wired yet. This preview cannot be sent from ShopVoice today.",
+    fallback: "If no link can be sent, the caller pays at the counter on collection and quotes the order number.",
+  };
+}
 function demoParse(text) {
   let cleaned = String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   // Same close ASR mishearings as the server parser. Unknown dishes
@@ -302,6 +319,7 @@ function orderCard(order) {
   const session = readShopVoiceSession();
   const readOnly = !session || session.role === "demo" || session.readOnly;
   const receipt = order.receiptDelivery || demoReceiptState(order);
+  const payment = order.paymentLinkFallback || demoPaymentLinkState(order);
   const items = order.items.length
     ? order.items.map((item) => `
         <div class="items"><span>${escapeHtml(demoItemLabel(item))}</span><span>${money(item.total)}</span></div>
@@ -334,6 +352,15 @@ function orderCard(order) {
         <p class="receiptnote" data-receipt-dispatch>External dispatch: ${escapeHtml(receipt.dispatch?.label || "Dispatch not attempted. Not sent.")}${receipt.dispatch?.attempts ? ` Attempts: ${receipt.dispatch.attempts}.` : ""}</p>
         <button class="receiptsend" type="button" data-receipt-send="${escapeHtml(order.id)}" ${receipt.sendEnabled && !readOnly ? "" : "disabled"} aria-disabled="${receipt.sendEnabled && !readOnly ? "false" : "true"}">${receipt.state === "sent" ? "Sent on WhatsApp" : "Send WhatsApp receipt"}</button>
         ${receipt.sendEnabled && !readOnly ? "" : `<p class="receiptnote">Send is off until a Twilio WhatsApp sender is configured, the caller has opted in, and an owner is signed in.</p>`}
+      </details>
+      <details class="receiptbox paymentbox">
+        <summary>Payment link fallback <span class="receiptbadge">${escapeHtml(payment.label)}</span></summary>
+        <p class="receiptstate">${escapeHtml(payment.label)}. No payment link has been sent for this order.</p>
+        <pre>${escapeHtml(payment.message || "")}</pre>
+        <p class="receiptreason">${escapeHtml(payment.reason || "")}</p>
+        <p class="receiptnote">${escapeHtml(payment.fallback || "")}</p>
+        <button class="receiptsend" type="button" disabled aria-disabled="true">Send payment link</button>
+        <p class="receiptnote">Send is off. There is no payment provider or dispatch wired yet, so nothing here can be sent or charged.</p>
       </details>
       ${action ? `<button class="action" type="button" data-order="${escapeHtml(order.id)}" data-status="${action[0]}" ${readOnly ? "disabled" : ""}>${action[1]}</button>${readOnly ? `<p class="readonlynote">Demo tenant is read only. Sign in to work your own shop slips.</p>` : ""}` : ""}
     </article>`;
@@ -814,6 +841,34 @@ function startMonitor() {
     ? `<div class="latency"><div class="latencylabel"><span>${escapeHtml(event.latencyLabel || "latency")}</span><span>${event.latencyMs} ms</span></div><div class="latencybar"><i data-latency="${Math.min(100, Math.round(event.latencyMs / 4.5))}"></i></div></div>`
     : "";
 
+  function waterfallStages(next) {
+    if (next.latencyWaterfall?.stages?.length) return next.latencyWaterfall;
+    const durationMs = next.metrics?.durationMs || 6100;
+    const kinds = { "transcript.caller": "speech", "tool.result": "tool", "assistant.turn": "assistant", interrupt: "barge_in", dtmf: "keypad" };
+    const stages = next.events.filter((event) => kinds[event.type] && Number.isFinite(event.latencyMs)).map((event) => {
+      const endMs = event.atMs || 0;
+      const startMs = Math.max(0, endMs - event.latencyMs);
+      const label = event.type === "tool.result" ? `Tool: ${event.name.replaceAll("_", " ")}`
+        : event.type === "assistant.turn" ? (event.latencyLabel === "time to first token after interrupt" ? "First token after interrupt" : "Time to first token")
+        : event.type === "transcript.caller" ? "Speech to text final"
+        : event.type === "interrupt" ? "Barge in detected, playback cut" : "Keypad to confirm";
+      return { label, kind: kinds[event.type], startMs, endMs, durationMs: event.latencyMs, offsetPct: Math.round((startMs / durationMs) * 1000) / 10, widthPct: Math.max(0.6, Math.round((event.latencyMs / durationMs) * 1000) / 10) };
+    });
+    return { durationMs, stages, summary: { toolTotalMs: stages.filter((stage) => stage.kind === "tool").reduce((sum, stage) => sum + stage.durationMs, 0) } };
+  }
+  function paintWaterfall() {
+    const box = document.querySelector("#monitor-waterfall");
+    if (!box || !session) return;
+    const waterfall = waterfallStages(session);
+    box.innerHTML = waterfall.stages.map((stage) => `
+      <div class="wfrow">
+        <span class="wflabel">${escapeHtml(stage.label)}</span>
+        <span class="wftrack"><i class="wfbar wf-${escapeHtml(stage.kind)}" style="left:${stage.offsetPct}%;width:${stage.widthPct}%"></i></span>
+        <span class="wfms">${stage.durationMs} ms</span>
+      </div>`).join("");
+    const summary = document.querySelector("#monitor-waterfall-summary");
+    if (summary) summary.textContent = `Tool stages total ${waterfall.summary.toolTotalMs} ms in the simulator. Replace these assumed timings with measured stage times after a real call, with the sample size stated.`;
+  }
   function paintMetrics() {
     if (!session) return;
     document.querySelector("#metric-ttft").textContent = `${session.metrics.ttftMs} ms`;
@@ -920,6 +975,7 @@ function startMonitor() {
     transcript.innerHTML = "";
     tools.innerHTML = "";
     if (note) document.querySelector("#monitor-note").textContent = note;
+    paintWaterfall();
     paintMetrics();
   }
 

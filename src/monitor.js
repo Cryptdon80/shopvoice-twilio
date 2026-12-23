@@ -10,6 +10,7 @@
 // streamed back. Only the transport changes, not the brain.
 
 import { bargain, floorTotal, menuItem, money, parseOrder, spokenItems, stockCheck } from "./orders.js";
+import { buildLatencyWaterfall } from "./latency-waterfall.js";
 
 export const RELAY_EVENT_TYPES = [
   "session.start",
@@ -211,6 +212,7 @@ export function buildRelaySession(phrase = DEFAULT_PHRASE) {
       dtmfDigits: events.filter((event) => event.type === "dtmf").map((event) => event.digit),
     },
     events,
+    latencyWaterfall: buildLatencyWaterfall({ events, metrics: { durationMs: 6100 } }),
   };
 }
 
