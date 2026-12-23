@@ -14,7 +14,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import zipfile,os,shutil,pathlib
-          z='shopvoice-sleek-creative.zip'
+          z='shopvoice-nigerian-menu.zip'
           out=pathlib.Path('_extract')
           if out.exists(): shutil.rmtree(out)
           out.mkdir()
