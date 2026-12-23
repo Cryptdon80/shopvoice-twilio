@@ -16,7 +16,18 @@ test("Pidgin order is priced and asks for confirmation", () => {
 });
 
 test("English order", () => {
-  assert.equal(parseOrder("two amala and ewedu and one efo riro").total, 9200);
+  assert.equal(parseOrder("two wraps of amala with ewedu, plus swallow with efo riro").total, 9200);
+});
+
+test("efo riro is never counted like a bottle", () => {
+  const order = parseOrder("Oya, two wraps of amala with ewedu, plus swallow with efo riro");
+  assert.equal(order.items.find((item) => item.id === "amala").qty, 2);
+  assert.equal(order.items.find((item) => item.id === "efo").qty, 1);
+  assert.equal(order.total, 9200);
+  const spoken = spokenSummary(order);
+  assert.match(spoken, /2 wraps of amala with ewedu/);
+  assert.match(spoken, /Swallow with efo riro/);
+  assert.doesNotMatch(spoken, /one efo riro|1 Swallow|1 efo/i);
 });
 
 test("correction uses the corrected quantity", () => {
@@ -51,7 +62,7 @@ test("confirmation accepts voice and keypad", () => {
 });
 
 test("receipt and callback reply stay plain", () => {
-  const parsed = parseOrder("two amala and ewedu");
+  const parsed = parseOrder("two wraps of amala with ewedu");
   const order = { id: "SV-2000", ...parsed };
   assert.match(receiptText(order), /Total: ₦6,000/);
   assert.match(confirmationReply(order, false), /callback/);
@@ -87,7 +98,7 @@ test("bargaining never goes below Mama floor", () => {
 });
 
 test("keep am reservation locks pickup time", () => {
-  const order = parseOrder("Keep am for me, two amala and ewedu, I go come by 6pm");
+  const order = parseOrder("Keep am for me, two wraps of amala with ewedu, I go come by 6pm");
   assert.equal(order.reservation.pickupTime, "6pm");
   assert.equal(order.total, 6000);
   assert.match(buildReply(order), /Keep am locked/);
@@ -107,13 +118,13 @@ test("out of stock pivot waits for yes, no silent swap", () => {
 test("owner daily report speaks money, callbacks, reservations, stock", () => {
   const report = dailyReport([
     { status: "New", total: 7800, items: [{ name: "Jollof rice and chicken", qty: 2 }] },
-    { status: "Reserved", total: 6000, items: [{ name: "Amala and ewedu", qty: 2 }] },
+    { status: "Reserved", total: 6000, items: [{ name: "Amala with ewedu", qty: 2 }] },
     { status: "Needs callback", total: 0, items: [] },
   ]);
   assert.equal(report.revenue, 7800);
   assert.equal(report.reservedValue, 6000);
   assert.match(report.spoken, /Beans porridge don finish/);
-  assert.match(report.spoken, /Amala and ewedu remain 3/);
+  assert.match(report.spoken, /Amala with ewedu remain 3/);
 });
 
 import { classifyInterruption, mergeRevision, repromptReply, revisedReply } from "../src/orders.js";
@@ -153,8 +164,8 @@ test("unclear confirmation reprompts once then callbacks", () => {
 });
 
 test("revision resets confirmation state", () => {
-  const order = { items: parseOrder("one amala and ewedu").items, total: 3000, status: "New", confirmed: true };
-  mergeRevision(order, classifyInterruption("Actually, two amala and ewedu"));
+  const order = { items: parseOrder("one wrap of amala with ewedu").items, total: 3000, status: "New", confirmed: true };
+  mergeRevision(order, classifyInterruption("Actually, two wraps of amala with ewedu"));
   assert.equal(order.status, "Awaiting confirmation");
   assert.equal(order.confirmed, false);
 });
@@ -173,6 +184,6 @@ test("english reprompt keeps keypad fallback", () => {
 test("Mama T menu is Nigerian dishes, no suya or meat pie", async () => {
   const { MENU } = await import("../src/orders.js");
   assert.deepEqual(MENU.map((item) => item.id), ["jollof", "friedrice", "whiterice", "amala", "egusi", "efo", "beans", "plantain", "zobo"]);
-  assert.equal(parseOrder("one fried rice, one white rice and stew, one swallow and egusi").total, 9700);
+  assert.equal(parseOrder("one fried rice, one white rice and stew, swallow with egusi").total, 9700);
   assert.equal(parseOrder("two suya and one meat pie").ok, false);
 });

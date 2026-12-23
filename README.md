@@ -22,6 +22,7 @@ That is the whole demo. No account creation, no settings maze.
 - `/` Home: the story, live demo entry, Mama T rules and how it works.
 - `/order` Order: simulate a call, type what the caller says, interrupt the confirmation, correct it, then confirm with yes or press 1.
 - `/counter` Counter: kitchen slips from New to Cooking to Ready, callbacks kept safe.
+- `/monitor` Live call monitor: a Conversation Relay shaped simulator showing transcript turns, tool calls (menu price check, stock check, bargain floor, confirm), latency and time to first token bars, a barge in that truncates the assistant turn, DTMF 1 confirm, and the English or Pidgin tag per turn. Labelled simulator until a live Twilio number is connected. Tool numbers are real menu numbers, and the deterministic fallback needs zero API keys.
 - `/report` Report: owner daily report from the same counter slips.
 - `/menu` Menu: exact items, prices and demo stock the parser uses.
 - `/signin` Sign in: WhatsApp code first for local shops, SMS and voice call fallbacks, Google optional, and Try demo shop with no signup for judges.
@@ -35,8 +36,8 @@ All six run in the same parser as the Twilio webhook, with demo buttons on the O
 1. **Truth grounded prices.** "I hear say jollof na 2000" is corrected calmly to the menu price, ₦3,500, and the menu price is what gets charged.
 2. **Usual memory.** "Na my usual abeg" reads back the seeded demo regular order (2 jollof, 1 cold zobo, 6 demo visits) for a yes. A caller with no saved usual is never guessed.
 3. **Bargaining floor.** Every item carries a private floor set by Mama T. A ₦6,000 offer on the ₦7,800 order counters at the ₦7,100 floor and never below. An offer inside the floor is accepted and the saving is spoken.
-4. **Keep am reservation.** "Keep am for me, two amala and ewedu, I go come by 6pm" becomes a Reserved slip held till pickup plus 30 minutes grace.
-5. **Out of stock pivot.** Demo stock has beans porridge sold out and amala and ewedu at 3 left. ShopVoice offers fried plantain instead and waits for a yes. No silent swap.
+4. **Keep am reservation.** "Keep am for me, two wraps of amala with ewedu, I go come by 6pm" becomes a Reserved slip held till pickup plus 30 minutes grace.
+5. **Out of stock pivot.** Demo stock has beans porridge sold out and amala with ewedu at 3 left. ShopVoice offers fried plantain instead and waits for a yes. No silent swap.
 6. **Owner daily report.** `GET /api/report` and the report panel speak the day in one breath: confirmed money, callbacks, reservations waiting, top item, sold out and low stock. Seeded demo day orders are labelled.
 
 ## Run it
@@ -83,7 +84,7 @@ Live call quality handling:
 - Menu and Pidgin hints, a 6 second input timeout, 20 second max speech time, and empty result handling are set on every Gather.
 - Enhanced phone call speech recognition is available only when `TWILIO_ENHANCED_SPEECH=true` is set, because Twilio may charge extra for it. It is off by default.
 
-Conversation Relay is the next step for a more natural back and forth once the public deployment and Twilio number are tested together. SMS or WhatsApp receipt sending is also next. The receipt text is prepared on each order, but it is not claimed as sent yet.
+The `/monitor` page already runs the Conversation Relay event shape (setup, prompt, interrupt with utteranceUntilInterrupt, DTMF, streamed assistant turns) against a browser simulator transport, backed by `GET /api/monitor/session`, `POST /api/monitor/simulate` and a validating mock intake at `POST /api/monitor/relay-event`. Connecting a live number swaps that transport for the real Relay websocket. The brain, tools and floors stay the same. SMS or WhatsApp receipt sending is also next. The receipt text is prepared on each order, but it is not claimed as sent yet.
 
 ## Honest limits, right now
 
@@ -92,7 +93,7 @@ Conversation Relay is the next step for a more natural back and forth once the p
 - Receipt text is prepared on each order. It is not sent by SMS or WhatsApp yet.
 - Orders live in memory. A restart clears them back to the seeded demo orders. A real shop deployment needs a database.
 - Usual memory, stock levels and bargain floors are seeded demo data in code. A real shop sets them from its own menu and customer consent records.
-- Conversation Relay is next, after the deploy and number test, for a more natural back and forth than gather and confirm.
+- Conversation Relay transport is not connected to a live number yet. The monitor is a labelled simulator with real tool calls, not a live call recording.
 
 ## Why this fits the rubric
 
@@ -100,7 +101,7 @@ Conversation Relay is the next step for a more natural back and forth once the p
 - **Design:** one call, one confirmation, one ticket. Built around how customers actually talk.
 - **Potential impact:** small food shops lose orders when the phone rings during service. This catches those calls without forcing customers to download an app.
 - **Innovation:** Pidgin aware ordering for a specific shop, with correction handling and a callback path when the order is not clear.
-- **Presentation:** live call in the first 15 seconds, total spoken back, ticket lands on screen, staff move it through the kitchen.
+- **Presentation:** open `/monitor` and the simulated call plays in the first seconds, transcript, tool calls, latency, barge in truncation and DTMF confirm on one screen, then the counter ticket loop.
 
 Research notes and the remaining proof checklist are in [RESEARCH.md](RESEARCH.md). The demo script is in [DEMO.md](DEMO.md).
 

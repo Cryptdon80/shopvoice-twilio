@@ -159,3 +159,19 @@ test("signed in indicator replaces Sign in nav after login", async () => {
   assert.match(app, /Sign out/);
   assert.match(signin, /localStorage\.setItem\("shopvoice_session"/);
 });
+
+test("fresh landing opens Home, not Menu or Sign in", () => {
+  const home = read("public/index.html");
+  assert.match(home, /<body data-page="home">/);
+  assert.match(home, /<h1>Mama T is cooking\.<br>The phone keeps ringing\.<\/h1>/);
+  assert.match(home, /rel="canonical" href="https:\/\/shopvoice-twilio\.vercel\.app\/"/);
+  assert.match(home, /sessionStorage\.setItem\("shopvoice_landed", "1"\)/);
+  assert.match(home, /"#menu", "#signin"/);
+  for (const page of ["menu", "signin"]) {
+    const html = read(`public/${page}.html`);
+    assert.match(html, /Fresh shared link lands Home first/);
+    assert.match(html, /if \(!landed && !sameSite\) location\.replace\("\/"\)/);
+  }
+  const app = read("public/app.js");
+  assert.match(app, /sessionStorage\.setItem\("shopvoice_landed", "1"\)/);
+});

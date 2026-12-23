@@ -28,6 +28,7 @@ import {
   verifyChallenge,
 } from "./auth.js";
 import { corsHeaders } from "./cors.js";
+import { acceptRelayEvent, buildRelaySession } from "./monitor.js";
 import { firebaseConfigured, firebaseWebConfig, verifyFirebaseIdToken } from "./firebase.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -51,16 +52,16 @@ let orders = [
     time: "Just now",
   },
   {
-    id: "SV-1041", caller: "Demo regular", text: "Keep am for me, two amala and ewedu, I go come by 6pm",
-    items: [{ id: "amala", name: "Amala and ewedu", qty: 2, price: 3000, total: 6000 }],
+    id: "SV-1041", caller: "Demo regular", text: "Keep am for me, two wraps of amala with ewedu, I go come by 6pm",
+    items: [{ id: "amala", name: "Amala with ewedu", qty: 2, price: 3000, total: 6000 }],
     total: 6000, status: "Reserved", confirmed: true, source: "Seeded demo day", time: "Pickup 6pm",
     reservation: { pickupTime: "6pm" },
   },
   {
-    id: "SV-1040", caller: "+234 905 \u2022\u2022\u2022 1180", text: "Two amala and ewedu and one efo riro",
+    id: "SV-1040", caller: "+234 905 \u2022\u2022\u2022 1180", text: "Two wraps of amala with ewedu, plus swallow with efo riro",
     items: [
-      { id: "amala", name: "Amala and ewedu", qty: 2, price: 3000, total: 6000 },
-      { id: "efo", name: "Swallow and efo riro", qty: 1, price: 3200, total: 3200 },
+      { id: "amala", name: "Amala with ewedu", qty: 2, price: 3000, total: 6000 },
+      { id: "efo", name: "Swallow with efo riro", qty: 1, price: 3200, total: 3200 },
     ],
     total: 9200, status: "Ready", confirmed: true, source: "Seeded demo day", time: "Earlier today",
   },
@@ -149,7 +150,7 @@ function twiml(inner) {
   return `<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`;
 }
 
-const HINTS = "jollof, fried rice, white rice, amala, ewedu, swallow, egusi, efo riro, beans, plantain, dodo, zobo, abeg, oya, usual, keep am, yes, no, correct, wait, add, change, cancel";
+const HINTS = "jollof, fried rice, white rice, wraps, amala, ewedu, swallow, egusi, efo riro, beans, plantain, dodo, zobo, abeg, oya, usual, keep am, yes, no, correct, wait, add, change, cancel";
 function gather(action, prompt, digits = false) {
   const enhanced = process.env.TWILIO_ENHANCED_SPEECH === "true" ? ' enhanced="true" speechModel="phone_call"' : "";
   return `<Gather input="speech${digits ? " dtmf" : ""}" action="${action}" method="POST" timeout="6" speechTimeout="auto" maxSpeechTime="20" language="en-NG" hints="${HINTS}" bargeIn="true" actionOnEmptyResult="true" profanityFilter="false"${enhanced}${digits ? ' numDigits="1"' : ""}><Say>${escapeXml(prompt)}</Say></Gather>`;
@@ -182,6 +183,21 @@ export const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/menu") return sendJson(res, MENU);
     if (url.pathname === "/api/orders") return sendJson(res, orders);
     if (url.pathname === "/api/report") return sendJson(res, dailyReport(orders));
+
+    // Live Call Monitor. Simulator until a live Twilio number is connected:
+    // same Conversation Relay event shapes, deterministic zero key brain.
+    if (url.pathname === "/api/monitor/session") {
+      return sendJson(res, buildRelaySession(url.searchParams.get("phrase") || undefined));
+    }
+    if (url.pathname === "/api/monitor/simulate" && req.method === "POST") {
+      const input = JSON.parse((await readBody(req)) || "{}");
+      return sendJson(res, buildRelaySession(String(input.phrase || "").slice(0, 500) || undefined));
+    }
+    if (url.pathname === "/api/monitor/relay-event" && req.method === "POST") {
+      const input = JSON.parse((await readBody(req)) || "{}");
+      const result = acceptRelayEvent(input);
+      return sendJson(res, result, result.ok ? 200 : 400);
+    }
 
     if (url.pathname === "/api/auth/methods") {
       return sendJson(res, {
@@ -376,9 +392,9 @@ export const server = http.createServer(async (req, res) => {
       return send(res, "text/xml", twiml(`<Say>${escapeXml(confirmationReply(order, order.confirmed))}</Say>`));
     }
 
-    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html" };
+    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html", "/monitor": "monitor.html" };
     const file = routes[url.pathname] || url.pathname.slice(1);
-    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
+    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "monitor.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
       return send(res, "text/plain", "Not found", 404);
     }
     const types = {

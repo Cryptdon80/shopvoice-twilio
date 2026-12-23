@@ -7,6 +7,7 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - / Home
 - /order Order simulation and confirmation interruption
 - /counter Kitchen counter slips
+- /monitor Live call monitor, Conversation Relay simulator with transcript, tool calls, latency, barge in truncation and DTMF confirm
 - /report Owner daily report
 - /menu Menu prices and demo stock
 
@@ -17,7 +18,7 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - Receipt text is prepared on each order. It is not sent yet.
 - No live Twilio number is claimed as working yet. The webhook path is ready to point a number at: POST /twilio/voice.
 - Enhanced Twilio speech recognition is off by default and only enabled with TWILIO_ENHANCED_SPEECH=true because it may cost extra.
-- Conversation Relay is the next step for a more natural back and forth.
+- The monitor runs Conversation Relay shaped events in a browser simulator. No live Relay number is claimed yet. Deterministic fallback needs zero API keys.
 
 ## Routes
 
@@ -31,3 +32,6 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - POST /twilio/voice
 - POST /twilio/order
 - POST /twilio/confirm
+- GET /api/monitor/session
+- POST /api/monitor/simulate
+- POST /api/monitor/relay-event

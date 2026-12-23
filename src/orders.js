@@ -2,9 +2,9 @@ export const MENU = [
   { id: "jollof", name: "Jollof rice and chicken", price: 3500, floor: 3200, stock: 12, substitute: "friedrice", aliases: ["jollof rice and chicken", "jollof rice", "jollof"] },
   { id: "friedrice", name: "Fried rice and chicken", price: 3500, floor: 3200, stock: 10, substitute: "jollof", aliases: ["fried rice and chicken", "fried rice"] },
   { id: "whiterice", name: "White rice and stew", price: 3000, floor: 2700, stock: 9, substitute: "jollof", aliases: ["white rice and stew", "rice and stew", "white rice"] },
-  { id: "amala", name: "Amala and ewedu", price: 3000, floor: 2700, stock: 3, substitute: "efo", aliases: ["amala and ewedu", "amala ewedu", "amala"] },
-  { id: "egusi", name: "Swallow and egusi", price: 3200, floor: 2900, stock: 8, substitute: "efo", aliases: ["swallow and egusi", "egusi soup", "egusi"] },
-  { id: "efo", name: "Swallow and efo riro", price: 3200, floor: 2900, stock: 7, substitute: "egusi", aliases: ["swallow and efo riro", "efo riro", "efo"] },
+  { id: "amala", name: "Amala with ewedu", price: 3000, floor: 2700, stock: 3, substitute: "efo", aliases: ["amala with ewedu", "amala and ewedu", "amala ewedu", "amala"] },
+  { id: "egusi", name: "Swallow with egusi", price: 3200, floor: 2900, stock: 8, substitute: "efo", aliases: ["swallow with egusi", "swallow and egusi", "egusi soup", "egusi"] },
+  { id: "efo", name: "Swallow with efo riro", price: 3200, floor: 2900, stock: 7, substitute: "egusi", aliases: ["swallow with efo riro", "swallow and efo riro", "efo riro soup", "efo riro", "efo"] },
   { id: "beans", name: "Beans porridge", price: 2000, floor: 1800, stock: 0, substitute: "plantain", aliases: ["beans porridge", "beans"] },
   { id: "plantain", name: "Fried plantain", price: 1200, floor: 1000, stock: 8, substitute: "zobo", aliases: ["fried plantain", "plantain", "dodo"] },
   { id: "zobo", name: "Cold zobo", price: 800, floor: 700, stock: 15, substitute: "plantain", aliases: ["cold zobo", "zobo"] },
@@ -12,6 +12,22 @@ export const MENU = [
 
 export const menuItem = (id) => MENU.find((item) => item.id === id);
 export const money = (value) => Number(value || 0).toLocaleString("en-NG");
+
+// How a dish is said back to a caller. Soup is not counted at a
+// Nigerian counter: efo riro and egusi come with swallow, amala comes in
+// wraps. The slip keeps qty x name, the voice never counts soup.
+export function spokenItem(item) {
+  const qty = Number(item?.qty || 1);
+  if (item?.id === "amala") return `${qty} wrap${qty === 1 ? "" : "s"} of amala with ewedu`;
+  if (item?.id === "egusi" || item?.id === "efo") {
+    return qty === 1 ? item.name : `${item.name} for ${qty}`;
+  }
+  return `${qty} ${item.name}`;
+}
+
+export function spokenItems(items = []) {
+  return items.map(spokenItem).join(", ");
+}
 
 // Seeded demo memory only. A real caller with no saved usual is never guessed.
 export const USUALS = {
@@ -163,12 +179,12 @@ function clean(text) {
 function quantityBefore(text, index) {
   const before = text.slice(Math.max(0, index - 42), index);
   const correction = before.match(
-    new RegExp(`(?:na|make am|make it)\\s+(\\d+|${NUMBER_WORDS})\\s*(?:plates?|portions?|packs?|bottles?|pieces?)?\\s*(?:of\\s*)?$`)
+    new RegExp(`(?:na|make am|make it)\\s+(\\d+|${NUMBER_WORDS})\\s*(?:plates?|portions?|packs?|bottles?|pieces?|wraps?)?\\s*(?:of\\s*)?$`)
   );
   if (correction) return NUMBERS[correction[1]] || Number(correction[1]);
 
   const match = before.match(
-    new RegExp(`(\\d+|${NUMBER_WORDS})\\s*(?:plates?|portions?|packs?|bottles?|pieces?)?\\s*(?:of\\s*)?$`)
+    new RegExp(`(\\d+|${NUMBER_WORDS})\\s*(?:plates?|portions?|packs?|bottles?|pieces?|wraps?)?\\s*(?:of\\s*)?$`)
   );
   if (!match) return 1;
   return NUMBERS[match[1]] || Number(match[1]);
@@ -234,7 +250,7 @@ export function buildReply(parsed) {
   }
   if (parsed.pivot?.substitute) {
     const { out, substitute } = parsed.pivot;
-    parts.push(`${out.name} don finish for today. I no go just swap am without your yes. ${substitute.name} dey, ${money(substitute.price)} naira each. If you wan ${substitute.qty} ${substitute.name} instead, talk yes or press 1. If no, talk no or press 2 and shop go call you back.`);
+    parts.push(`${out.name} don finish for today. I no go just swap am without your yes. ${substitute.name} dey, ${money(substitute.price)} naira each. If you wan ${spokenItem(substitute)} instead, talk yes or press 1. If no, talk no or press 2 and shop go call you back.`);
     return parts.join(" ");
   }
   if (parsed.usual) parts.push(`Welcome back. Your usual from ${parsed.usual.visits} demo visits na this one.`);
@@ -245,7 +261,7 @@ export function buildReply(parsed) {
   }
   if (parsed.reservation) {
     const total = parsed.bargain?.accepted ? parsed.bargain.counter : parsed.bargain && parsed.bargain.offer < parsed.total ? parsed.bargain.counter : parsed.total;
-    const list = parsed.items.map((item) => `${item.qty} ${item.name}`).join(", ");
+    const list = spokenItems(parsed.items);
     parts.push(`Keep am locked: ${list}, pickup ${parsed.reservation.pickupTime}. Total na ${money(total)} naira. Kitchen go hold am till then, plus 30 minutes grace. Talk yes or press 1 make I reserve am.`);
     return parts.join(" ");
   }
@@ -259,7 +275,7 @@ export function buildReply(parsed) {
 
 export function spokenSummary(order) {
   if (!order.ok) return "I no hear the order clear. Abeg talk am again, like two jollof and one cold zobo.";
-  const list = order.items.map((item) => `${item.qty} ${item.name}`).join(", ");
+  const list = spokenItems(order.items);
   if (order.pidgin) {
     return `No wahala. I don write am: ${list}. Total na ${order.total.toLocaleString("en-NG")} naira. Na correct? Talk yes, or press 1. If e no correct, talk no or press 2.`;
   }

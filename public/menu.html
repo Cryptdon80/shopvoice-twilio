@@ -7,17 +7,26 @@
   <meta name="description" content="The exact Mama T menu, prices and demo stock ShopVoice uses to price every call.">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
-  <script>document.documentElement.classList.add("js");</script>
+  <script>document.documentElement.classList.add("js");
+  // Fresh shared link lands Home first, not Menu or Sign in. Tapping
+  // Menu or Sign in inside the site still opens those pages normally.
+  try {
+    var landed = sessionStorage.getItem("shopvoice_landed");
+    var sameSite = document.referrer && new URL(document.referrer).origin === location.origin;
+    if (!landed && !sameSite) location.replace("/");
+    else sessionStorage.setItem("shopvoice_landed", "1");
+  } catch (e) {}
+  </script>
 </head>
 <body data-page="menu">
   <header class="topbar">
     <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
-    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu" aria-current="page" class="active">Menu</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu" aria-current="page" class="active">Menu</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
     <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
-  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu" aria-current="page" class="active">Menu</a><a href="/signin">Sign in</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu" aria-current="page" class="active">Menu</a><a href="/signin">Sign in</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
   <main id="top">
-<section class="pagehero reveal"><p class="proofpill"><span class="dot"></span>MENU TRUTH · REAL PRICES</p><h1>Nine dishes.<br>No invented price.</h1><p class="highlight"><mark>Menu price wins. Every time.</mark></p><p class="sub">Callers can ask for amala, egusi, efo riro, say dodo, bargain, or claim a wrong price. ShopVoice answers from this menu and Mama T floor.</p><span class="pagebadge">Truth grounded</span></section>
+<section class="pagehero reveal"><p class="proofpill"><span class="dot"></span>MENU TRUTH · REAL PRICES</p><h1>Nine dishes.<br>No invented price.</h1><p class="highlight"><mark>Menu price wins. Every time.</mark></p><p class="sub">Callers can ask for amala with ewedu, swallow with egusi, swallow with efo riro, say dodo, bargain, or claim a wrong price. ShopVoice answers from this menu and Mama T floor.</p><span class="pagebadge">Truth grounded</span></section>
 <section class="menu reveal" id="menu" aria-labelledby="menu-title">
       <p class="eyebrow">THE MENU IT PRICES FROM</p>
       <h2 id="menu-title">Nine dishes. Real prices. Real stock. No guessing.</h2>
@@ -26,9 +35,9 @@
         <li><span>Jollof rice and chicken</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,500</strong></li>
         <li><span>Fried rice and chicken</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,500</strong></li>
         <li><span>White rice and stew</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,000</strong></li>
-        <li><span>Amala and ewedu <em class="stock stock-low">only 3 left</em></span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,000</strong></li>
-        <li><span>Swallow and egusi</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,200</strong></li>
-        <li><span>Swallow and efo riro</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,200</strong></li>
+        <li><span>Amala with ewedu <em class="stock stock-low">only 3 left</em></span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,000</strong></li>
+        <li><span>Swallow with egusi</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,200</strong></li>
+        <li><span>Swallow with efo riro</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,200</strong></li>
         <li><span>Beans porridge <em class="stock stock-out">sold out today</em></span><span class="leader" aria-hidden="true"></span><strong>&#8358;2,000</strong></li>
         <li><span>Fried plantain (dodo)</span><span class="leader" aria-hidden="true"></span><strong>&#8358;1,200</strong></li>
         <li><span>Cold zobo</span><span class="leader" aria-hidden="true"></span><strong>&#8358;800</strong></li>

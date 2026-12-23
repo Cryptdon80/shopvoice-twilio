@@ -14,7 +14,7 @@
 
 **1:12 Close.** "ShopVoice. The shop phone that never misses an order."
 
-Backup: recorded live call plus the Simulate call button if venue Wi-Fi or Twilio trial limits fail. Label the simulation clearly if it is used.
+Backup: recorded live call plus the Simulate call button if venue Wi-Fi or Twilio trial limits fail. Label the simulation clearly if it is used. Judge shortcut: open `/monitor`, the call auto plays with transcript, tool calls, time to first token, barge in truncation and press 1 confirm, all labelled simulator.
 
 # Judge questions
 
@@ -22,5 +22,5 @@ Backup: recorded live call plus the Simulate call button if venue Wi-Fi or Twili
 - Why Pidgin? Because that is how the target customers order. English works too.
 - Who pays? Shops pay per answered order or per line once call volume proves value.
 - What is real today? Twilio webhook, speech gather, confirmation, parser, menu pricing, callback handling, and the counter screen.
-- What is not claimed yet? Conversation Relay and sent SMS or WhatsApp receipts. Receipt text is prepared, sending is next.
+- What is not claimed yet? A live Conversation Relay number and sent SMS or WhatsApp receipts. The `/monitor` page is a labelled Relay simulator with real tool calls (menu price, stock, bargain floor, confirm), barge in truncation, latency bars and DTMF 1. Receipt text is prepared, sending is next.
 - What happens when the API is down? The demo has a recorded call and a labelled simulation. A production shop line would need a human fallback number.

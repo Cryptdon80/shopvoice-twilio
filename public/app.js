@@ -81,9 +81,9 @@ const DEMO_MENU = [
   { id: "jollof", name: "Jollof rice and chicken", price: 3500, aliases: ["jollof rice and chicken", "jollof rice", "jollof"] },
   { id: "friedrice", name: "Fried rice and chicken", price: 3500, aliases: ["fried rice and chicken", "fried rice"] },
   { id: "whiterice", name: "White rice and stew", price: 3000, aliases: ["white rice and stew", "rice and stew", "white rice"] },
-  { id: "amala", name: "Amala and ewedu", price: 3000, aliases: ["amala and ewedu", "amala ewedu", "amala"] },
-  { id: "egusi", name: "Swallow and egusi", price: 3200, aliases: ["swallow and egusi", "egusi soup", "egusi"] },
-  { id: "efo", name: "Swallow and efo riro", price: 3200, aliases: ["swallow and efo riro", "efo riro", "efo"] },
+  { id: "amala", name: "Amala with ewedu", price: 3000, aliases: ["amala with ewedu", "amala and ewedu", "amala ewedu", "amala"] },
+  { id: "egusi", name: "Swallow with egusi", price: 3200, aliases: ["swallow with egusi", "swallow and egusi", "egusi soup", "egusi"] },
+  { id: "efo", name: "Swallow with efo riro", price: 3200, aliases: ["swallow with efo riro", "swallow and efo riro", "efo riro soup", "efo riro", "efo"] },
   { id: "beans", name: "Beans porridge", price: 2000, aliases: ["beans porridge", "beans"] },
   { id: "plantain", name: "Fried plantain", price: 1200, aliases: ["fried plantain", "plantain", "dodo"] },
   { id: "zobo", name: "Cold zobo", price: 800, aliases: ["cold zobo", "zobo"] },
@@ -92,7 +92,7 @@ const DEMO_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven
 let demoSequence = 2001;
 const demoOrders = [
   { id: "DEMO-1042", caller: "Demo caller", text: "Abeg, two jollof and one cold zobo", items: [{ id: "jollof", name: "Jollof rice and chicken", qty: 2, price: 3500, total: 7000 }, { id: "zobo", name: "Cold zobo", qty: 1, price: 800, total: 800 }], total: 7800, status: "New", confirmed: true, source: "Demo fallback", time: "Just now", receipt: "Demo fallback order. Total: ₦7,800" },
-  { id: "DEMO-1041", caller: "Demo regular", text: "Keep am for me, two amala and ewedu, I go come by 6pm", items: [{ id: "amala", name: "Amala and ewedu", qty: 2, price: 3000, total: 6000 }], total: 6000, status: "Reserved", confirmed: true, source: "Demo fallback", time: "Pickup 6pm", reservation: { pickupTime: "6pm" }, receipt: "Demo fallback order. Total: ₦6,000" },
+  { id: "DEMO-1041", caller: "Demo regular", text: "Keep am for me, two wraps of amala with ewedu, I go come by 6pm", items: [{ id: "amala", name: "Amala with ewedu", qty: 2, price: 3000, total: 6000 }], total: 6000, status: "Reserved", confirmed: true, source: "Demo fallback", time: "Pickup 6pm", reservation: { pickupTime: "6pm" }, receipt: "Demo fallback order. Total: ₦6,000" },
 ];
 function demoParse(text) {
   const cleaned = String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -101,7 +101,7 @@ function demoParse(text) {
     const alias = dish.aliases.find((name) => cleaned.includes(name));
     if (!alias) continue;
     const before = cleaned.slice(Math.max(0, cleaned.indexOf(alias) - 24), cleaned.indexOf(alias));
-    const match = before.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a|an)\s*(?:plates?|portions?|packs?|bottles?)?\s*(?:of\s*)?$/);
+    const match = before.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a|an)\s*(?:plates?|portions?|packs?|bottles?|wraps?)?\s*(?:of\s*)?$/);
     const qty = match ? (DEMO_NUMBERS[match[1]] || Number(match[1])) : 1;
     items.push({ id: dish.id, name: dish.name, qty, price: dish.price, total: qty * dish.price });
   }
@@ -111,9 +111,14 @@ function demoParse(text) {
   }
   return items;
 }
+function demoSpokenItem(item) {
+  if (item.id === "amala") return `${item.qty} wrap${item.qty === 1 ? "" : "s"} of amala with ewedu`;
+  if (item.id === "egusi" || item.id === "efo") return item.qty === 1 ? item.name : `${item.name} for ${item.qty}`;
+  return `${item.qty} ${item.name}`;
+}
 function demoReply(order) {
   if (!order.items.length) return "I no hear the order clear. Abeg talk am again, like two jollof and one cold zobo.";
-  const list = order.items.map((item) => `${item.qty} ${item.name}`).join(", ");
+  const list = order.items.map(demoSpokenItem).join(", ");
   return `I don write am: ${list}. Total na ${money(order.total)}. Na correct? Talk yes, or press 1. If e no correct, talk no or press 2.`;
 }
 function demoSimulate(text) {
@@ -161,7 +166,7 @@ function demoReport() {
     reservedValue: reserved.reduce((sum, order) => sum + order.total, 0),
     topItem: { name: "Jollof rice and chicken", qty: 2 },
     outStock: ["Beans porridge"],
-    lowStock: [{ name: "Amala and ewedu", stock: 3 }],
+    lowStock: [{ name: "Amala with ewedu", stock: 3 }],
     spoken: "Demo fallback report. The live counter could not be reached, so these are sample slips only.",
   };
 }
@@ -336,6 +341,11 @@ document.querySelector("#orders")?.addEventListener("click", async (event) => {
 const phraseFromLink = new URLSearchParams(location.search).get("phrase");
 if (phraseFromLink && document.querySelector("#reply")) simulate(phraseFromLink.slice(0, 500));
 
+// Any page reached inside the site counts as landed, so Menu and
+// Sign in open normally after Home. Only a fresh shared link to
+// those pages is sent Home first, by the guard in their head.
+try { sessionStorage.setItem("shopvoice_landed", "1"); } catch {}
+
 const burger = document.querySelector("#burger");
 const mobileMenu = document.querySelector("#mobilemenu");
 
@@ -376,9 +386,9 @@ function startTyping() {
   if (!el) return;
   const phrases = [
     "“Abeg, two jollof and one cold zobo.”",
-    "“Oya, two amala and ewedu and one efo riro.”",
+    "“Oya, two wraps of amala with ewedu, plus swallow with efo riro.”",
     "“No be two, na three jollof abeg.”",
-    "“One swallow and egusi and one cold zobo.”",
+    "“Swallow with egusi and one cold zobo.”",
   ];
   if (reducedMotion.matches) {
     el.textContent = phrases[0];
@@ -576,3 +586,224 @@ function startParallax() {
 
 startCounters();
 startParallax();
+
+/* Live Call Monitor: Conversation Relay simulator for judges.
+   Simulator until a live Twilio number is connected. Tool numbers come
+   from the API session, which runs the same menu brain as the webhook.
+   If the API is unreachable, a deterministic zero key fallback session
+   built in the browser keeps the monitor honest and working. */
+function monitorFallbackSession(phrase) {
+  const text = String(phrase || "Abeg, two jollof and one cold zobo. I go pay 6000 last.");
+  const floors = { jollof: 3200, friedrice: 3200, whiterice: 2700, amala: 2700, egusi: 2900, efo: 2900, beans: 1800, plantain: 1000, zobo: 700 };
+  const items = demoParse(text);
+  const listTotal = items.reduce((sum, item) => sum + item.total, 0);
+  const floor = items.reduce((sum, item) => sum + (floors[item.id] || item.price) * item.qty, 0);
+  const offerMatch = text.replace(/,/g, "").match(/(\d{3,6})\s*(?:last|naira)?\s*\.?$/);
+  const offer = offerMatch ? Number(offerMatch[1]) : 6000;
+  const agreedTotal = offer >= floor && offer < listTotal ? offer : Math.min(floor || listTotal, listTotal);
+  const pidgin = /\b(abeg|wetin|dey|wan|oya|na)\b/i.test(text);
+  const language = pidgin ? "Pidgin" : "English";
+  const list = items.map(demoSpokenItem).join(", ") || "your order";
+  const readback = `I don write am: ${list}. Total na ${money(listTotal).slice(1)} naira. Talk yes or press 1 make kitchen start, or talk no or press 2.`;
+  const cutAt = readback.indexOf("Total na") + 9;
+  const events = [
+    { type: "session.start", atMs: 0, simulator: true, liveNumber: false, language, note: "Browser fallback simulator. API unreachable, zero keys used. No live number claimed." },
+    { type: "transcript.caller", atMs: 420, speaker: "Caller", language, text, latencyMs: 310, latencyLabel: "speech to text final" },
+    { type: "tool.call", atMs: 760, name: "menu_price_check", args: { heard: text }, latencyMs: 42 },
+    { type: "tool.result", atMs: 802, name: "menu_price_check", result: { items, listTotal, source: "menu truth" }, latencyMs: 42 },
+    { type: "tool.call", atMs: 830, name: "stock_check", args: { itemIds: items.map((item) => item.id) }, latencyMs: 28 },
+    { type: "tool.result", atMs: 858, name: "stock_check", result: { outOfStock: [], pivotNeeded: false }, latencyMs: 28 },
+    { type: "assistant.turn", atMs: 940, speaker: "ShopVoice", language, text: readback, ttftMs: 386, latencyMs: 386, latencyLabel: "time to first token" },
+    { type: "interrupt", atMs: 2210, speaker: "Caller", language, text: `Wait abeg, I go pay ${offer.toLocaleString("en-NG")} last.`, utteranceUntilInterrupt: readback.slice(0, cutAt), dropped: readback.slice(cutAt), truncated: true, latencyMs: 118, latencyLabel: "barge in detected, playback cut" },
+    { type: "tool.call", atMs: 2380, name: "bargain_floor", args: { offer, listTotal }, latencyMs: 35 },
+    { type: "tool.result", atMs: 2415, name: "bargain_floor", result: { offer, listTotal, mamaFloor: floor, counter: agreedTotal, rule: "never below Mama floor" }, latencyMs: 35 },
+    { type: "assistant.turn", atMs: 2520, speaker: "ShopVoice", language, text: `Mama floor for this order na ${agreedTotal.toLocaleString("en-NG")} naira, I no fit go below that one. Press 1 if e work, press 2 for callback.`, ttftMs: 342, latencyMs: 342, latencyLabel: "time to first token after interrupt" },
+    { type: "dtmf", atMs: 4310, digit: "1", meaning: "caller confirms at the counter price", latencyMs: 64, latencyLabel: "keypad to confirm" },
+    { type: "tool.call", atMs: 4400, name: "confirm_order", args: { digit: "1", agreedTotal }, latencyMs: 51 },
+    { type: "tool.result", atMs: 4451, name: "confirm_order", result: { status: "simulated confirmed", ticketPreview: "SV-SIM", agreedTotal, kitchenActed: false }, latencyMs: 51 },
+    { type: "assistant.turn", atMs: 4520, speaker: "ShopVoice", language, text: `Correct. Order confirmed for ${agreedTotal.toLocaleString("en-NG")} naira in the simulator. Thank you.`, ttftMs: 298, latencyMs: 298, latencyLabel: "time to first token" },
+    { type: "session.end", atMs: 6100, outcome: "confirmed in simulator", simulator: true, liveNumber: false },
+  ];
+  return {
+    id: "relay-sim-fallback", simulator: true, liveNumber: false, language, phrase: text,
+    order: { items, listTotal, mamaFloor: floor, offer, agreedTotal },
+    metrics: { durationMs: 6100, ttftMs: 386, avgLatencyMs: 190, bargeInCount: 1, toolCallCount: 4, toolNames: ["menu_price_check", "stock_check", "bargain_floor", "confirm_order"] },
+    events,
+  };
+}
+
+function startMonitor() {
+  const root = document.querySelector("#monitor-root");
+  if (!root) return;
+  const transcript = document.querySelector("#monitor-transcript");
+  const tools = document.querySelector("#monitor-tools");
+  const progress = document.querySelector("#monitor-progress");
+  const playBtn = document.querySelector("#monitor-play");
+  let session = null;
+  let index = 0;
+  let timer = null;
+  let seenBarge = 0;
+  let seenTools = 0;
+
+  const clock = (ms) => `${(ms / 1000).toFixed(1)}s`;
+  const langTag = (language) => `<span class="langtag${language === "English" ? " langtag-english" : ""}">${escapeHtml(language || "English")}</span>`;
+  const latencyHtml = (event) => Number.isFinite(event.latencyMs)
+    ? `<div class="latency"><div class="latencylabel"><span>${escapeHtml(event.latencyLabel || "latency")}</span><span>${event.latencyMs} ms</span></div><div class="latencybar"><i data-latency="${Math.min(100, Math.round(event.latencyMs / 4.5))}"></i></div></div>`
+    : "";
+
+  function paintMetrics() {
+    if (!session) return;
+    document.querySelector("#metric-ttft").textContent = `${session.metrics.ttftMs} ms`;
+    document.querySelector("#metric-latency").textContent = `${session.metrics.avgLatencyMs} ms`;
+    document.querySelector("#metric-barge").textContent = seenBarge;
+    document.querySelector("#metric-tools").textContent = seenTools;
+    document.querySelector("#metric-toolnames").textContent = session.metrics.toolNames.join(", ").replaceAll("_", " ");
+    document.querySelector("#metric-lang").textContent = session.language;
+    document.querySelector("#metric-total").textContent = money(session.order.agreedTotal);
+    document.querySelector("#monitor-session").textContent = session.id;
+    progress.style.width = `${session.events.length ? Math.round((index / session.events.length) * 100) : 0}%`;
+  }
+
+  function append(html, target) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = html;
+    const node = wrap.firstElementChild;
+    target.appendChild(node);
+    requestAnimationFrame(() => {
+      node.querySelectorAll("[data-latency]").forEach((bar) => { bar.style.width = `${bar.dataset.latency}%`; });
+    });
+    return node;
+  }
+
+  function renderEvent(event) {
+    if (event.type === "session.start" || event.type === "session.end") {
+      append(`<div class="systemevent"><div class="turnhead"><strong>${event.type === "session.start" ? "Session start" : "Session end"}</strong>${langTag(event.language || session.language)}<span class="turntime">${clock(event.atMs)}</span></div>${escapeHtml(event.note || event.outcome || "")} Simulator, no live number.</div>`, transcript);
+      return;
+    }
+    if (event.type === "transcript.caller") {
+      append(`<article class="turn turn-caller"><div class="turnhead"><strong>Caller</strong>${langTag(event.language)}<span class="turntime">${clock(event.atMs)}</span></div><p>${escapeHtml(event.text)}</p>${latencyHtml(event)}</article>`, transcript);
+      return;
+    }
+    if (event.type === "assistant.turn") {
+      append(`<article class="turn turn-assistant"><div class="turnhead"><strong>ShopVoice</strong>${langTag(event.language)}<span class="turntime">${clock(event.atMs)}</span></div><p>${escapeHtml(event.text)}</p>${latencyHtml(event)}</article>`, transcript);
+      return;
+    }
+    if (event.type === "interrupt") {
+      seenBarge += 1;
+      append(`<article class="turn turn-interrupt"><div class="turnhead"><strong>Barge in</strong>${langTag(event.language)}<span class="turntime">${clock(event.atMs)}</span></div><p>Caller cut in: ${escapeHtml(event.text)}</p><p style="margin-top:8px">Heard before cut: ${escapeHtml(event.utteranceUntilInterrupt)}<span class="dropped">${escapeHtml(event.dropped || "")}</span></p><span class="cutnote">Assistant truncated. Dropped tail never spoken.</span>${latencyHtml(event)}</article>`, transcript);
+      return;
+    }
+    if (event.type === "dtmf") {
+      document.querySelector(`[data-key="${event.digit}"]`)?.classList.add("pressed");
+      append(`<article class="turn turn-dtmf"><div class="turnhead"><strong>DTMF</strong><span class="turntime">${clock(event.atMs)}</span></div><span class="dtmfdigit">${escapeHtml(event.digit)}</span><p style="margin-top:8px">${escapeHtml(event.meaning)}</p>${latencyHtml(event)}</article>`, transcript);
+      return;
+    }
+    if (event.type === "tool.call" || event.type === "tool.result") {
+      if (event.type === "tool.call") seenTools += 1;
+      const body = event.type === "tool.call" ? event.args : event.result;
+      append(`<article class="toolevent"><div class="turnhead"><span class="toolkind${event.type === "tool.result" ? " toolkind-result" : ""}">${event.type === "tool.call" ? "TOOL CALL" : "TOOL RESULT"}</span><span class="turntime">${clock(event.atMs)}</span></div><span class="toolname">${escapeHtml(event.name)}</span><pre class="toolbody">${escapeHtml(JSON.stringify(body, null, 1))}</pre>${event.type === "tool.result" ? latencyHtml(event) : ""}</article>`, tools);
+    }
+  }
+
+  function step() {
+    if (!session || index >= session.events.length) { pause(); return false; }
+    renderEvent(session.events[index]);
+    index += 1;
+    paintMetrics();
+    if (index >= session.events.length) pause();
+    return true;
+  }
+  function pause() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    root.classList.remove("playing");
+    playBtn.querySelector("span").textContent = index && session && index >= session.events.length ? "Replay call" : "Play call";
+  }
+  function play() {
+    if (!session) return;
+    if (index >= session.events.length) reset(false);
+    if (timer) { pause(); return; }
+    root.classList.add("playing");
+    playBtn.querySelector("span").textContent = "Pause";
+    if (reducedMotion.matches) { while (step()) { /* reveal all at once */ } return; }
+    step();
+    timer = setInterval(step, 620);
+  }
+  function revealUntil(predicate) {
+    pause();
+    if (!session) return;
+    if (index >= session.events.length) reset(false);
+    while (index < session.events.length) {
+      const event = session.events[index];
+      step();
+      if (predicate(event)) break;
+    }
+    paintMetrics();
+  }
+  function reset(clearSession = true) {
+    pause();
+    index = 0;
+    seenBarge = 0;
+    seenTools = 0;
+    transcript.innerHTML = `<p class="monitorempty">Transcript will land here as the call plays.</p>`;
+    tools.innerHTML = `<p class="monitorempty">Tool calls will land here with latency bars.</p>`;
+    document.querySelectorAll(".keypad span").forEach((key) => key.classList.remove("pressed"));
+    if (clearSession) paintMetrics();
+    else paintMetrics();
+  }
+  function setSession(next, note) {
+    session = next;
+    reset();
+    transcript.innerHTML = "";
+    tools.innerHTML = "";
+    if (note) document.querySelector("#monitor-note").textContent = note;
+    paintMetrics();
+  }
+
+  playBtn.addEventListener("click", play);
+  document.querySelector("#monitor-step").addEventListener("click", () => { pause(); if (transcript.querySelector(".monitorempty")) { transcript.innerHTML = ""; tools.innerHTML = ""; } step(); });
+  document.querySelector("#monitor-barge").addEventListener("click", () => {
+    if (transcript.querySelector(".monitorempty")) { transcript.innerHTML = ""; tools.innerHTML = ""; }
+    revealUntil((event) => event.type === "interrupt");
+  });
+  document.querySelector("#monitor-dtmf").addEventListener("click", () => {
+    if (transcript.querySelector(".monitorempty")) { transcript.innerHTML = ""; tools.innerHTML = ""; }
+    revealUntil((event) => event.type === "dtmf");
+  });
+  document.querySelector("#monitor-reset").addEventListener("click", () => { reset(); transcript.innerHTML = ""; tools.innerHTML = ""; });
+  document.querySelector("#monitor-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const phrase = document.querySelector("#monitor-phrase").value.trim().slice(0, 500);
+    if (!phrase) return;
+    let next;
+    let note = "Simulator session from the API. Same menu brain as the Twilio webhook, no live number claimed.";
+    try {
+      next = await apiJson("/api/monitor/simulate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phrase }),
+      });
+    } catch {
+      next = monitorFallbackSession(phrase);
+      note = "API unreachable, so this ran on the deterministic zero key browser fallback. Still a simulator, still real menu numbers.";
+    }
+    setSession(next, note);
+    play();
+  });
+
+  (async () => {
+    let next;
+    let note = "Press play and the call runs in about six seconds. Barge in cuts the assistant mid sentence. Press 1 confirms at Mama floor.";
+    try {
+      next = await apiJson("/api/monitor/session");
+    } catch {
+      next = monitorFallbackSession();
+      note = "API unreachable, so this is the deterministic zero key browser fallback. Simulator only, no live number claimed.";
+    }
+    setSession(next, note);
+    if (!reducedMotion.matches) setTimeout(play, 650);
+    else while (step()) { /* reduced motion: show the full call at once */ }
+  })();
+}
+
+startMonitor();

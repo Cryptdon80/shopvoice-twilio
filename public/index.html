@@ -5,17 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mama T Kitchen | ShopVoice</title>
   <meta name="description" content="ShopVoice answers the Mama T Kitchen phone in English and Pidgin, confirms every total, and puts the ticket on the counter.">
+  <link rel="canonical" href="https://shopvoice-twilio.vercel.app/">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
-  <script>document.documentElement.classList.add("js");</script>
+  <script>document.documentElement.classList.add("js");
+  // Home is the landing page. A shared link ending in a page name
+  // still opens at the top of Home, with the mobile menu closed.
+  try { sessionStorage.setItem("shopvoice_landed", "1"); } catch (e) {}
+  if (["#menu", "#signin", "#order", "#counter", "#report", "#monitor"].includes(location.hash)) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  </script>
 </head>
 <body data-page="home">
   <header class="topbar">
     <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
-    <nav class="desknav" aria-label="Main"><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <nav class="desknav" aria-label="Main"><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
     <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
-  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
   <main id="top">
 <section class="hero" id="demo-section">
       <div class="herocopy">
@@ -37,11 +45,11 @@
         </div>
 
         <div class="examples" aria-label="More example orders">
-          <a class="examplelink" href="/order?phrase=Oya,%20two%20amala%20and%20ewedu%20and%20one%20efo%20riro">Two amala, one efo riro</a>
+          <a class="examplelink" href="/order?phrase=Oya,%20two%20wraps%20of%20amala%20with%20ewedu,%20plus%20swallow%20with%20efo%20riro">Amala wraps, efo riro swallow</a>
           <a class="examplelink" href="/order?phrase=No%20be%20two,%20na%20three%20jollof%20and%20one%20meat%20pie">Correct my order</a>
           <a class="examplelink" href="/order?phrase=Hello,%20are%20you%20open?">Unclear order</a>
           <a class="examplelink" href="/order?phrase=Na%20my%20usual%20abeg">My usual</a>
-          <a class="examplelink" href="/order?phrase=Keep%20am%20for%20me,%20two%20amala%20and%20ewedu,%20I%20go%20come%20by%206pm">Keep am till 6pm</a>
+          <a class="examplelink" href="/order?phrase=Keep%20am%20for%20me,%20two%20wraps%20of%20amala%20with%20ewedu,%20I%20go%20come%20by%206pm">Keep am till 6pm</a>
           <a class="examplelink" href="/order?phrase=Abeg%20two%20jollof%20and%20one%20cold%20zobo,%20I%20go%20pay%206000%20last">Bargain with me</a>
           <a class="examplelink" href="/order?phrase=I%20hear%20say%20jollof%20na%202000,%20give%20me%20one%20jollof">Wrong price claim</a>
           <a class="examplelink" href="/order?phrase=Give%20me%20two%20beans%20porridge">Beans don finish</a>
@@ -89,8 +97,8 @@
     </section>
 <div class="ticker" aria-hidden="true">
       <div class="ticker-track">
-        <span>Jollof &#8358;3,500</span><span>Amala and ewedu &#8358;3,000</span><span>Dodo &#8358;1,200</span><span>Swallow and egusi &#8358;3,200</span><span>Efo riro &#8358;3,200</span><span>Fried rice &#8358;3,500</span><span>Beans &#8358;2,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
-        <span>Jollof &#8358;3,500</span><span>Amala and ewedu &#8358;3,000</span><span>Dodo &#8358;1,200</span><span>Swallow and egusi &#8358;3,200</span><span>Efo riro &#8358;3,200</span><span>Fried rice &#8358;3,500</span><span>Beans &#8358;2,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
+        <span>Jollof &#8358;3,500</span><span>Amala with ewedu &#8358;3,000</span><span>Dodo &#8358;1,200</span><span>Swallow with egusi &#8358;3,200</span><span>Swallow with efo riro &#8358;3,200</span><span>Fried rice &#8358;3,500</span><span>Beans &#8358;2,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
+        <span>Jollof &#8358;3,500</span><span>Amala with ewedu &#8358;3,000</span><span>Dodo &#8358;1,200</span><span>Swallow with egusi &#8358;3,200</span><span>Swallow with efo riro &#8358;3,200</span><span>Fried rice &#8358;3,500</span><span>Beans &#8358;2,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
       </div>
     </div>
 <section class="notes reveal" id="notes" aria-labelledby="notes-title">
@@ -118,7 +126,7 @@
         <article class="note note-menu">
           <small>MENU</small>
           <h3>Priced from the real menu.</h3>
-          <p>Nine Nigerian dishes with real prices. Rice, amala, swallow, egusi, efo riro, beans, plantain and zobo. Say dodo and it still prices fried plantain at &#8358;1,200. No guessing.</p>
+          <p>Nine Nigerian dishes with real prices. Rice, amala with ewedu, swallow with egusi, swallow with efo riro, beans, plantain and zobo. Say dodo and it still prices fried plantain at &#8358;1,200. No guessing.</p>
           <a href="/menu">See the menu</a>
         </article>
         <article class="note note-callback">
@@ -162,7 +170,7 @@
           <p>Unclear speech, a no, or a press of 2 puts the slip in Needs callback with the caller number kept. Try the Unclear order button above and watch the counter. The kitchen never acts on a guessed order.</p>
         </div>
       </div>
-      <p class="nextstep">Next, honestly: a public deploy, a live Twilio number tested end to end, then Conversation Relay for a more natural back and forth. No live number is claimed as working yet.</p>
+      <p class="nextstep">Next, honestly: a live Twilio number tested end to end. Until then the Monitor page runs the Conversation Relay shape as a labelled simulator, with real tool calls, barge in truncation and DTMF confirm. No live number is claimed as working yet.</p>
     </section>
   </main>
   <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Simulated calls use the same parser as the Twilio webhook.</span></footer>
