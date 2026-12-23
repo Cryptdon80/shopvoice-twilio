@@ -1,0 +1,41 @@
+name: Unzip ShopVoice
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/unzip.yml']
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract
+        run: |
+          python3 - <<'PY'
+          import zipfile,os,shutil,pathlib
+          z='shopvoice-sleek-creative.zip'
+          out=pathlib.Path('_extract')
+          if out.exists(): shutil.rmtree(out)
+          out.mkdir()
+          with zipfile.ZipFile(z) as f:
+              print('\n'.join(f.namelist()))
+              f.extractall(out)
+          entries=[p for p in out.iterdir() if p.name not in ('__MACOSX',)]
+          src=entries[0] if len(entries)==1 and entries[0].is_dir() else out
+          for p in src.iterdir():
+              if p.name in ('.git','.github','_extract'): continue
+              dest=pathlib.Path(p.name)
+              if dest.exists():
+                  shutil.rmtree(dest) if dest.is_dir() else dest.unlink()
+              shutil.move(str(p),str(dest))
+          shutil.rmtree(out)
+          PY
+          ls -la
+      - name: Commit extracted files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet || git commit -m 'Extract ShopVoice files'
+          git push
