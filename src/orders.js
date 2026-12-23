@@ -163,17 +163,71 @@ export function dailyReport(orders = []) {
 const NUMBERS = {
   one: 1, two: 2, three: 3, four: 4, five: 5,
   six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  wan: 1, tu: 2, tri: 3, a: 1, an: 1,
+  wan: 1, tu: 2, too: 2, tri: 3, tree: 3, a: 1, an: 1,
 };
 const NUMBER_WORDS = Object.keys(NUMBERS).join("|");
 
-function clean(text) {
-  return String(text || "")
+// Speech recognition mishearings for Nigerian dish names, mapped back to
+// menu words before alias matching. Only close phonetic variants of real
+// menu items are mapped. Anything else stays unmatched, so the parser
+// asks for clarification or books a callback instead of inventing a dish
+// or a price. Order matters: longest phrases first.
+const ASR_REPLACEMENTS = [
+  [/\bswallow with e forero\b/g, "swallow with efo riro"],
+  [/\bswallow with e go see\b/g, "swallow with egusi"],
+  [/\ba mala with ewe do\b/g, "amala with ewedu"],
+  [/\ba mala and ewe do\b/g, "amala and ewedu"],
+  [/\bamala with ewe do\b/g, "amala with ewedu"],
+  [/\ba mala ewedu\b/g, "amala ewedu"],
+  [/\beffo reero\b/g, "efo riro"],
+  [/\befo reero\b/g, "efo riro"],
+  [/\be forero\b/g, "efo riro"],
+  [/\befo hero\b/g, "efo riro"],
+  [/\befo riroo\b/g, "efo riro"],
+  [/\be go see soup\b/g, "egusi soup"],
+  [/\be go see\b/g, "egusi"],
+  [/\begoosee\b/g, "egusi"],
+  [/\begussi\b/g, "egusi"],
+  [/\begusi soup\b/g, "egusi soup"],
+  [/\ba goosey\b/g, "egusi"],
+  [/\bamallah\b/g, "amala"],
+  [/\ba mala\b/g, "amala"],
+  [/\bewe do\b/g, "ewedu"],
+  [/\bewedoo\b/g, "ewedu"],
+  [/\byewedu\b/g, "ewedu"],
+  [/\bjoloff rice\b/g, "jollof rice"],
+  [/\bjolloff rice\b/g, "jollof rice"],
+  [/\bjolof rice\b/g, "jollof rice"],
+  [/\bjoloff\b/g, "jollof"],
+  [/\bjolloff\b/g, "jollof"],
+  [/\bjolof\b/g, "jollof"],
+  [/\bcold zobbo\b/g, "cold zobo"],
+  [/\bcold zo bo\b/g, "cold zobo"],
+  [/\bzobbo\b/g, "zobo"],
+  [/\bzo bo\b/g, "zobo"],
+  [/\bzoboo\b/g, "zobo"],
+  [/\bdough dough\b/g, "dodo"],
+  [/\bdo do\b/g, "dodo"],
+  [/\braps of amala\b/g, "wraps of amala"],
+  [/\brap of amala\b/g, "wrap of amala"],
+  [/\bwraps amala\b/g, "wraps of amala"],
+];
+
+export function normalizeAsr(text) {
+  let cleaned = String(text || "")
     .toLowerCase()
     .replace(/[’']/g, "")
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  for (const [pattern, replacement] of ASR_REPLACEMENTS) {
+    cleaned = cleaned.replace(pattern, replacement);
+  }
+  return cleaned.replace(/\s+/g, " ").trim();
+}
+
+function clean(text) {
+  return normalizeAsr(text);
 }
 
 function quantityBefore(text, index) {
@@ -297,8 +351,19 @@ export function isConfirmation(text = "", digits = "") {
   if (digits === "1") return true;
   if (digits === "2") return false;
   const cleaned = clean(text);
-  if (/\b(no|not correct|wrong|change|cancel)\b/.test(cleaned)) return false;
-  if (/\b(yes|correct|na correct|confirm|okay|ok)\b/.test(cleaned)) return true;
+  // Spoken keypad words count the same as DTMF: "press one" confirms,
+  // "press two" books the callback. Checked before plain yes and no so
+  // "no, press one" style corrections still resolve by the keypad word
+  // the caller settled on last.
+  const pressMatches = [...cleaned.matchAll(/\bpress (one|wan|1|two|tu|2)\b/g)];
+  if (pressMatches.length) {
+    const last = pressMatches[pressMatches.length - 1][1];
+    return ["one", "wan", "1"].includes(last);
+  }
+  if (/\b(no be correct|not correct|e no correct|no o|wrong|change am|cancel)\b/.test(cleaned)) return false;
+  if (/\b(na correct|e correct|correct am|yes abeg|yes o|confirm am)\b/.test(cleaned)) return true;
+  if (/\b(no|wrong|change|cancel)\b/.test(cleaned)) return false;
+  if (/\b(yes|correct|confirm|okay|ok)\b/.test(cleaned)) return true;
   return null;
 }
 

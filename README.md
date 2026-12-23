@@ -6,7 +6,9 @@ ShopVoice answers the shop line with Twilio, listens in English or Nigerian Pidg
 
 ## The one journey
 
-1. A customer calls the Twilio number.
+Status today: no live Twilio number is provisioned or verified yet. The journey below is what the webhook does once a number is connected and tested. Until then the same parser runs in the labelled Order simulation and Monitor simulator. See [docs/twilio-number-readiness.md](docs/twilio-number-readiness.md) and the `/readiness` page.
+
+1. A customer calls the shop Twilio number, once it is live.
 2. They say: "Abeg, two jollof and one cold zobo."
 3. ShopVoice reads back the items and the ₦7,800 total.
 4. The caller says yes or presses 1.
@@ -26,6 +28,7 @@ That is the whole demo. No account creation, no settings maze.
 - `/report` Report: owner daily report from the same counter slips.
 - `/menu` Menu: exact items, prices and demo stock the parser uses.
 - `/signin` Sign in: WhatsApp code first for local shops, SMS and voice call fallbacks, Google optional, and Try demo shop with no signup for judges.
+- `/readiness` Twilio number readiness: provisioning, Conversation Relay, Verify, WhatsApp sender, judge test access, costs and card risks. No live number yet.
 
 Clean routes and `.html` routes both work on the Node server.
 
@@ -84,13 +87,25 @@ Live call quality handling:
 - Menu and Pidgin hints, a 6 second input timeout, 20 second max speech time, and empty result handling are set on every Gather.
 - Enhanced phone call speech recognition is available only when `TWILIO_ENHANCED_SPEECH=true` is set, because Twilio may charge extra for it. It is off by default.
 
-The `/monitor` page already runs the Conversation Relay event shape (setup, prompt, interrupt with utteranceUntilInterrupt, DTMF, streamed assistant turns) against a browser simulator transport, backed by `GET /api/monitor/session`, `POST /api/monitor/simulate` and a validating mock intake at `POST /api/monitor/relay-event`. Connecting a live number swaps that transport for the real Relay websocket. The brain, tools and floors stay the same. SMS or WhatsApp receipt sending is also next. The receipt text is prepared on each order, but it is not claimed as sent yet.
+The `/monitor` page already runs the Conversation Relay event shape (setup, prompt, interrupt with utteranceUntilInterrupt, DTMF, streamed assistant turns) against a browser simulator transport, backed by `GET /api/monitor/session`, `POST /api/monitor/simulate` and a validating mock intake at `POST /api/monitor/relay-event`. Connecting a live number swaps that transport for the real Relay websocket. The brain, tools and floors stay the same.
+
+### Twilio number readiness checklist
+
+Full checklist: [docs/twilio-number-readiness.md](docs/twilio-number-readiness.md), also at `/readiness`. Summary:
+
+- [ ] Confirm trial limits and promo balance in the console. Promo credit review is after 4 January 2027, promo credit expires 25 January 2027, deadline is 26 January 2027 at 02:00 WAT.
+- [ ] Owner decides trial upgrade. Card and identity steps are the owner step only, never in chat or code. Set low balance alerts, auto recharge off unless the owner caps it.
+- [ ] Buy one voice capable number, check country documents, rental and per minute prices in the console, point voice webhook to `POST https://shopvoice-twilio.fly.dev/twilio/voice`, add status callback and Twilio signature validation.
+- [ ] Conversation Relay first: TwiML Connect to a `wss://` websocket handling setup, prompt, interrupt, dtmf and error. Map called number to shop tenant server side. Keep Gather plus keypad as fallback. Media Streams only if raw audio control is truly needed.
+- [ ] Verify service for sign in codes. WhatsApp sender registration plus approved template for receipts. Caller opt in recorded before any send.
+- [ ] Judge access only after an outside phone completes the full loop. Publish number, WAT calling hours, example order and simulator fallback. Name international call charges plainly.
+- [ ] No live number, live Relay or sent receipt claim until each is proven by a real call or a Twilio message SID.
 
 ## Honest limits, right now
 
 - The Vercel pages and Fly API are live, but no live Twilio number has been tested end to end. The webhook path above is ready to point a number at. Nothing here claims a real call has come through.
 - The counter screen opens with one seeded demo order, labelled Seeded demo. Simulated calls use the same parser as the webhook, but they are not live calls.
-- Receipt text is prepared on each order. It is not sent by SMS or WhatsApp yet.
+- WhatsApp receipt preview shows the exact prepared message, labelled Prepared, not sent. Send stays disabled with the reason until a Twilio WhatsApp sender is configured, the caller opted in, and an owner is signed in. No receipt is claimed sent without a Twilio message SID.
 - Orders live in memory. A restart clears them back to the seeded demo orders. A real shop deployment needs a database.
 - Usual memory, stock levels and bargain floors are seeded demo data in code. A real shop sets them from its own menu and customer consent records.
 - Conversation Relay transport is not connected to a live number yet. The monitor is a labelled simulator with real tool calls, not a live call recording.
@@ -104,6 +119,18 @@ The `/monitor` page already runs the Conversation Relay event shape (setup, prom
 - **Presentation:** open `/monitor` and the simulated call plays in the first seconds, transcript, tool calls, latency, barge in truncation and DTMF confirm on one screen, then the counter ticket loop.
 
 Research notes and the remaining proof checklist are in [RESEARCH.md](RESEARCH.md). The demo script is in [DEMO.md](DEMO.md).
+
+## WhatsApp receipt, prepared not sent
+
+Every counter slip carries a WhatsApp receipt preview with the exact message that would be sent, a Prepared, not sent label, the opt in note, and a disabled send button with the reason. Sending needs all of: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_WHATSAPP_FROM` in `whatsapp:+234...` form on the API host, a recorded caller opt in with a real caller number, a confirmed order, and an owner session pressing send on `POST /api/orders/:id/receipt/send`. Outside the 24 hour WhatsApp window, set `TWILIO_WHATSAPP_CONTENT_SID` to an approved template and the exact receipt text goes as its first variable. Masked demo numbers are never messaged.
+
+## Tenant guard
+
+Counter, Report and Monitor pages and their APIs require a server issued session. `GET /api/orders`, `GET /api/report` and the monitor APIs are tenant scoped. Working a slip and sending a receipt need an owner session for that tenant. The demo shop reads the labelled demo tenant only, read only, and cannot work slips or send receipts. Unauthenticated visitors get a clear sign in or demo path. Each phone or Google sign in maps to its own shop tenant from the verified identity. There is no shared owner code and no universal OTP. Caller simulation on the Order page stays open for judges and lands in the demo tenant unless a session is attached.
+
+## ASR phonetic handling
+
+Speech recognition mishearings for Nigerian dish names map back to menu words before pricing: a mala with ewe do, swallow with e go see, e forero, tu joloff, cold zo bo, do do, raps of amala, and close variants. Pidgin quantities wan, tu and tri count, and spoken press one or press two resolve like DTMF 1 and 2. Unknown or ambiguous speech, like plain rice or swallow with no soup named, is not guessed. It asks for clarification or becomes a callback, and prices always come from the menu, never from the caller.
 
 ## Licence
 

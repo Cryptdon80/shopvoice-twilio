@@ -10,12 +10,14 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - /monitor Live call monitor, Conversation Relay simulator with transcript, tool calls, latency, barge in truncation and DTMF confirm
 - /report Owner daily report
 - /menu Menu prices and demo stock
+- /readiness Twilio number readiness checklist, no live number yet
 
 ## Honest status
 
 - The counter screen shows seeded demo orders, labelled as seeded.
 - The Simulate call button runs the same order parser as the Twilio webhook. It is not a live phone call.
-- Receipt text is prepared on each order. It is not sent yet.
+- WhatsApp receipt preview shows the exact prepared message, labelled Prepared, not sent, until a Twilio WhatsApp sender is configured and the caller opted in. Send stays disabled with the reason shown.
+- Counter, report and monitor APIs require a server issued shop session. Demo reads the labelled demo tenant only and cannot work slips or send receipts.
 - No live Twilio number is claimed as working yet. The webhook path is ready to point a number at: POST /twilio/voice.
 - Enhanced Twilio speech recognition is off by default and only enabled with TWILIO_ENHANCED_SPEECH=true because it may cost extra.
 - The monitor runs Conversation Relay shaped events in a browser simulator. No live Relay number is claimed yet. Deterministic fallback needs zero API keys.
@@ -24,14 +26,15 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 
 - GET /health
 - GET /api/menu
-- GET /api/orders
-- GET /api/report
+- GET /api/orders (shop session required, tenant scoped)
+- GET /api/report (shop session required, tenant scoped)
 - POST /api/simulate
 - POST /api/orders/:id/confirm
-- POST /api/orders/:id/status
+- POST /api/orders/:id/status (owner session required)
+- POST /api/orders/:id/receipt/send (owner session required, refuses until WhatsApp sender configured and caller opted in)
 - POST /twilio/voice
 - POST /twilio/order
 - POST /twilio/confirm
-- GET /api/monitor/session
-- POST /api/monitor/simulate
-- POST /api/monitor/relay-event
+- GET /api/monitor/session (shop session required)
+- POST /api/monitor/simulate (shop session required)
+- POST /api/monitor/relay-event (shop session required, mock simulator intake)

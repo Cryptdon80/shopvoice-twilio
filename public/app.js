@@ -15,9 +15,13 @@ async function apiFetch(path, options = {}, timeoutMs = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    const session = readShopVoiceSession();
+    const headers = { ...(options.headers || {}) };
+    if (session?.token && !headers.authorization) headers.authorization = `Bearer ${session.token}`;
     return await fetch(apiBase() + path, {
       credentials: "include",
       ...options,
+      headers,
       signal: controller.signal,
     });
   } finally {
@@ -26,7 +30,12 @@ async function apiFetch(path, options = {}, timeoutMs = 10000) {
 }
 async function apiJson(path, options = {}) {
   const response = await apiFetch(path, options);
-  if (!response.ok) throw new Error(`API ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`API ${response.status}`);
+    error.status = response.status;
+    try { error.body = await response.json(); } catch {}
+    throw error;
+  }
   return response.json();
 }
 window.ShopVoiceApi = { base: apiBase, fetch: apiFetch, json: apiJson, FLY_API_BASE };
@@ -73,7 +82,73 @@ function paintSignedInNav() {
   }
 }
 window.ShopVoiceSession = { read: readShopVoiceSession, paint: paintSignedInNav };
-document.addEventListener("DOMContentLoaded", paintSignedInNav);
+
+// Tenant guard for Counter, Report and Monitor. The API enforces the
+// same rule server side. This paint step only gives a clear path:
+// sign in to your shop, or try the read only demo tenant. No session,
+// no owner data, and no silent demo fallback dressed as your shop.
+const PROTECTED_PAGES = ["counter", "report", "monitor"];
+function isProtectedPage() {
+  return PROTECTED_PAGES.includes(document.body?.dataset?.page || "");
+}
+function guardIcon() {
+  return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="15" r="1.8" fill="currentColor"/></svg>';
+}
+function showTenantGuard(message) {
+  if (!isProtectedPage()) return;
+  document.body.classList.add("guard-locked");
+  let box = document.querySelector("#tenant-guard");
+  if (!box) {
+    box = document.createElement("section");
+    box.id = "tenant-guard";
+    box.className = "tenantguard";
+    const hero = document.querySelector(".pagehero");
+    if (hero) hero.after(box); else document.querySelector("main")?.prepend(box);
+  }
+  box.innerHTML = `
+    <div class="tenantguard-icon">${guardIcon()}</div>
+    <div>
+      <small>SHOP SESSION NEEDED</small>
+      <h2>Sign in to your shop, or try the demo.</h2>
+      <p>${message || "Counter, report and monitor show one shop tenant only. Owners sign in with a WhatsApp code or Google. Judges can open the labelled demo tenant, read only, with no signup."}</p>
+      <div class="tenantguard-actions">
+        <a class="tenantguard-primary" href="/signin">Sign in to your shop</a>
+        <button class="tenantguard-demo" type="button" id="guard-demo">Try demo shop, read only</button>
+      </div>
+      <p class="tenantguard-note" id="guard-note">Demo tenant is Mama T Kitchen sample data. It cannot work real slips or send receipts.</p>
+    </div>`;
+  box.querySelector("#guard-demo")?.addEventListener("click", async () => {
+    const note = box.querySelector("#guard-note");
+    note.textContent = "Opening the demo tenant...";
+    try {
+      const result = await apiJson("/api/auth/demo", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      localStorage.setItem("shopvoice_session", JSON.stringify(result.session));
+      sessionStorage.setItem("shopvoice_session", JSON.stringify(result.session));
+      location.reload();
+    } catch {
+      note.textContent = "Demo tenant could not be opened because the API is unreachable. Nothing was signed in.";
+    }
+  });
+}
+function paintTenantBanner() {
+  if (!isProtectedPage()) return true;
+  const session = readShopVoiceSession();
+  if (!session) { showTenantGuard(); return false; }
+  document.body.classList.remove("guard-locked");
+  if (!document.querySelector("#tenant-banner")) {
+    const banner = document.createElement("p");
+    banner.id = "tenant-banner";
+    banner.className = session.role === "demo" ? "tenantbanner tenantbanner-demo" : "tenantbanner";
+    banner.textContent = session.role === "demo"
+      ? "Demo tenant · Mama T Kitchen sample data · read only. Sign in to work your own shop slips."
+      : `Your shop tenant · ${session.shop || "Signed in"} · only this shop orders are shown.`;
+    const hero = document.querySelector(".pagehero");
+    if (hero) hero.after(banner);
+  }
+  return true;
+}
+window.ShopVoiceGuard = { paint: paintTenantBanner, show: showTenantGuard, isProtectedPage };
+document.addEventListener("DOMContentLoaded", () => { paintSignedInNav(); paintTenantBanner(); });
 paintSignedInNav();
 
 
@@ -88,20 +163,48 @@ const DEMO_MENU = [
   { id: "plantain", name: "Fried plantain", price: 1200, aliases: ["fried plantain", "plantain", "dodo"] },
   { id: "zobo", name: "Cold zobo", price: 800, aliases: ["cold zobo", "zobo"] },
 ];
-const DEMO_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, a: 1, an: 1 };
+const DEMO_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, wan: 1, tu: 2, too: 2, tri: 3, tree: 3, a: 1, an: 1 };
 let demoSequence = 2001;
 const demoOrders = [
-  { id: "DEMO-1042", caller: "Demo caller", text: "Abeg, two jollof and one cold zobo", items: [{ id: "jollof", name: "Jollof rice and chicken", qty: 2, price: 3500, total: 7000 }, { id: "zobo", name: "Cold zobo", qty: 1, price: 800, total: 800 }], total: 7800, status: "New", confirmed: true, source: "Demo fallback", time: "Just now", receipt: "Demo fallback order. Total: ₦7,800" },
-  { id: "DEMO-1041", caller: "Demo regular", text: "Keep am for me, two wraps of amala with ewedu, I go come by 6pm", items: [{ id: "amala", name: "Amala with ewedu", qty: 2, price: 3000, total: 6000 }], total: 6000, status: "Reserved", confirmed: true, source: "Demo fallback", time: "Pickup 6pm", reservation: { pickupTime: "6pm" }, receipt: "Demo fallback order. Total: ₦6,000" },
+  { id: "DEMO-1042", caller: "Demo caller", text: "Abeg, two jollof and one cold zobo", items: [{ id: "jollof", name: "Jollof rice and chicken", qty: 2, price: 3500, total: 7000 }, { id: "zobo", name: "Cold zobo", qty: 1, price: 800, total: 800 }], total: 7800, status: "New", confirmed: true, source: "Demo fallback", time: "Just now", receipt: "Mama T Kitchen order DEMO-1042\n2 x Jollof rice and chicken: ₦7,000\n1 x Cold zobo: ₦800\nTotal: ₦7,800" },
+  { id: "DEMO-1041", caller: "Demo regular", text: "Keep am for me, two wraps of amala with ewedu, I go come by 6pm", items: [{ id: "amala", name: "Amala with ewedu", qty: 2, price: 3000, total: 6000 }], total: 6000, status: "Reserved", confirmed: true, source: "Demo fallback", time: "Pickup 6pm", reservation: { pickupTime: "6pm" }, receipt: "Mama T Kitchen order DEMO-1041\n2 x Amala with ewedu: ₦6,000\nTotal: ₦6,000" },
 ];
+function demoReceiptMessage(order) {
+  const lines = (order.items || []).map((item) => `${item.qty} x ${item.name}: ${money(item.total)}`);
+  return [`Mama T Kitchen order ${order.id}`, ...lines, `Total: ${money(order.total)}`].join("\n");
+}
+function demoReceiptState(order) {
+  return {
+    channel: "whatsapp",
+    state: "prepared_not_sent",
+    label: "Prepared, not sent",
+    message: demoReceiptMessage(order),
+    sendEnabled: false,
+    reason: "Twilio WhatsApp sender is not configured yet, and caller WhatsApp opt in is not recorded for this order, so this receipt cannot be sent.",
+    consentNote: "WhatsApp receipts need caller opt in first. ShopVoice only sends to a caller who agreed to WhatsApp messages from this shop, on the number they called from.",
+  };
+}
 function demoParse(text) {
-  const cleaned = String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  let cleaned = String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  // Same close ASR mishearings as the server parser. Unknown dishes
+  // stay unmatched, so demo fallback never invents a dish or price.
+  const fixes = [
+    [/\ba mala with ewe do\b/g, "amala with ewedu"], [/\bamala with ewe do\b/g, "amala with ewedu"],
+    [/\ba mala\b/g, "amala"], [/\bamallah\b/g, "amala"], [/\bewe do\b/g, "ewedu"], [/\bewedoo\b/g, "ewedu"],
+    [/\be go see\b/g, "egusi"], [/\begoosee\b/g, "egusi"], [/\begussi\b/g, "egusi"],
+    [/\be forero\b/g, "efo riro"], [/\befo reero\b/g, "efo riro"], [/\beffo reero\b/g, "efo riro"],
+    [/\bjoloff\b/g, "jollof"], [/\bjolloff\b/g, "jollof"], [/\bjolof\b/g, "jollof"],
+    [/\bcold zo bo\b/g, "cold zobo"], [/\bzobbo\b/g, "zobo"], [/\bzo bo\b/g, "zobo"], [/\bzoboo\b/g, "zobo"],
+    [/\bdough dough\b/g, "dodo"], [/\bdo do\b/g, "dodo"],
+    [/\braps of amala\b/g, "wraps of amala"], [/\bwraps amala\b/g, "wraps of amala"],
+  ];
+  for (const [pattern, replacement] of fixes) cleaned = cleaned.replace(pattern, replacement);
   const items = [];
   for (const dish of DEMO_MENU) {
     const alias = dish.aliases.find((name) => cleaned.includes(name));
     if (!alias) continue;
     const before = cleaned.slice(Math.max(0, cleaned.indexOf(alias) - 24), cleaned.indexOf(alias));
-    const match = before.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a|an)\s*(?:plates?|portions?|packs?|bottles?|wraps?)?\s*(?:of\s*)?$/);
+    const match = before.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|wan|tu|too|tri|tree|a|an)\s*(?:plates?|portions?|packs?|bottles?|wraps?)?\s*(?:of\s*)?$/);
     const qty = match ? (DEMO_NUMBERS[match[1]] || Number(match[1])) : 1;
     items.push({ id: dish.id, name: dish.name, qty, price: dish.price, total: qty * dish.price });
   }
@@ -129,7 +232,7 @@ function demoSimulate(text) {
     status: items.length ? "Awaiting confirmation" : "Needs callback",
     confirmed: false, source: "Demo fallback", time: "Just now",
   };
-  order.receipt = `Demo fallback order ${order.id}\nTotal: ${money(order.total)}`;
+  order.receipt = demoReceiptMessage(order);
   demoOrders.unshift(order);
   return { order, reply: demoReply(order), demoFallback: true };
 }
@@ -145,11 +248,13 @@ function demoConfirm(orderId, payload) {
     }
     order.total = order.items.reduce((sum, item) => sum + item.total, 0);
     order.status = "Awaiting confirmation";
+    order.receipt = demoReceiptMessage(order);
     return { order, reply: `I don change am. ${demoReply(order)}`, needsConfirmation: true, demoFallback: true };
   }
   const confirmed = payload.digits === "1" || /\b(yes|correct|confirm|okay|ok)\b/.test(speech);
   order.confirmed = confirmed;
   order.status = confirmed ? "New" : "Needs callback";
+  order.receipt = demoReceiptMessage(order);
   return {
     order, needsConfirmation: false, demoFallback: true,
     reply: confirmed ? "Correct. Demo fallback only, the live kitchen has not received this order." : "No wahala. Demo fallback marked this for callback.",
@@ -188,6 +293,9 @@ function nextAction(order) {
 
 function orderCard(order) {
   const action = nextAction(order);
+  const session = readShopVoiceSession();
+  const readOnly = !session || session.role === "demo" || session.readOnly;
+  const receipt = order.receiptDelivery || demoReceiptState(order);
   const items = order.items.length
     ? order.items.map((item) => `
         <div class="items"><span>${item.qty} × ${escapeHtml(item.name)}</span><span>${money(item.total)}</span></div>
@@ -211,22 +319,37 @@ function orderCard(order) {
       ${order.pivotApplied ? `<p class="ordernote note-pivot">Pivot accepted by caller · no silent swap</p>` : ""}
       <hr>
       <div class="items total"><span>Total</span><span>${money(order.total)}</span></div>
-      <details>
-        <summary>Receipt preview</summary>
-        <pre>${escapeHtml(order.receipt || "")}</pre>
+      <details class="receiptbox">
+        <summary>WhatsApp receipt preview <span class="receiptbadge">${escapeHtml(receipt.label)}</span></summary>
+        <p class="receiptstate">${escapeHtml(receipt.label)}. This is the exact message prepared for WhatsApp.</p>
+        <pre>${escapeHtml(receipt.message || order.receipt || "")}</pre>
+        <p class="receiptnote">${escapeHtml(receipt.consentNote || "")}</p>
+        <p class="receiptreason" data-receipt-reason>${escapeHtml(receipt.reason || "")}</p>
+        <button class="receiptsend" type="button" data-receipt-send="${escapeHtml(order.id)}" ${receipt.sendEnabled && !readOnly ? "" : "disabled"} aria-disabled="${receipt.sendEnabled && !readOnly ? "false" : "true"}">${receipt.state === "sent" ? "Sent on WhatsApp" : "Send WhatsApp receipt"}</button>
+        ${receipt.sendEnabled && !readOnly ? "" : `<p class="receiptnote">Send is off until a Twilio WhatsApp sender is configured, the caller has opted in, and an owner is signed in.</p>`}
       </details>
-      ${action ? `<button class="action" type="button" data-order="${escapeHtml(order.id)}" data-status="${action[0]}">${action[1]}</button>` : ""}
+      ${action ? `<button class="action" type="button" data-order="${escapeHtml(order.id)}" data-status="${action[0]}" ${readOnly ? "disabled" : ""}>${action[1]}</button>${readOnly ? `<p class="readonlynote">Demo tenant is read only. Sign in to work your own shop slips.</p>` : ""}` : ""}
     </article>`;
 }
 
 async function load() {
+  if (isProtectedPage() && !paintTenantBanner()) return;
   if (!document.querySelector("#orders")) { loadReport(); return; }
   let orders;
   let fallback = false;
   try {
     orders = await apiJson("/api/orders");
     if (!Array.isArray(orders)) throw new Error("bad orders");
-  } catch {
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      showTenantGuard("Your session is finished or belongs to another shop tenant. Sign in again, or open the read only demo tenant.");
+      return;
+    }
+    const session = readShopVoiceSession();
+    if (session?.role !== "demo") {
+      document.querySelector("#orders").innerHTML = `<p class="empty">Your shop counter could not be reached, so no slips are shown. Demo slips are not dressed as your shop data.</p>`;
+      return;
+    }
     orders = demoOrders;
     fallback = true;
   }
@@ -320,8 +443,25 @@ document.querySelectorAll("[data-confirm]").forEach((button) => {
 });
 
 document.querySelector("#orders")?.addEventListener("click", async (event) => {
+  const receiptButton = event.target.closest("[data-receipt-send]");
+  if (receiptButton) {
+    if (receiptButton.disabled) return;
+    receiptButton.disabled = true;
+    receiptButton.textContent = "Sending...";
+    try {
+      const result = await apiJson(`/api/orders/${encodeURIComponent(receiptButton.dataset.receiptSend)}/receipt/send`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+      });
+      receiptButton.textContent = result.label || "Sent on WhatsApp";
+    } catch (error) {
+      receiptButton.textContent = "Prepared, not sent";
+      const reason = receiptButton.closest(".receiptbox")?.querySelector("[data-receipt-reason]");
+      if (reason) reason.textContent = error.body?.reason || error.body?.error || "The receipt was not sent.";
+    }
+    return;
+  }
   const button = event.target.closest("[data-order]");
-  if (!button) return;
+  if (!button || button.disabled) return;
   button.disabled = true;
   if (String(button.dataset.order).startsWith("DEMO-")) {
     const order = demoOrders.find((item) => item.id === button.dataset.order);
@@ -333,7 +473,9 @@ document.querySelector("#orders")?.addEventListener("click", async (event) => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ status: button.dataset.status }),
       });
-    } catch { /* load below falls back to demo slips if the counter is down */ }
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) showTenantGuard(error.body?.error || "Demo tenant is read only. Sign in to work your own shop slips.");
+    }
   }
   await load();
 });
@@ -519,9 +661,22 @@ startReveal();
 
 async function loadReport() {
   if (!document.querySelector("#report-spoken")) return;
+  if (isProtectedPage() && !paintTenantBanner()) return;
   try {
     let report;
-    try { report = await apiJson("/api/report"); } catch { report = demoReport(); }
+    try {
+      report = await apiJson("/api/report");
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) {
+        showTenantGuard("Your session is finished or belongs to another shop tenant. Sign in again, or open the read only demo tenant.");
+        return;
+      }
+      if (readShopVoiceSession()?.role !== "demo") {
+        document.querySelector("#report-spoken").textContent = "Your shop report could not be reached, so no numbers are shown. Demo numbers are not dressed as your shop day.";
+        return;
+      }
+      report = demoReport();
+    }
     document.querySelector("#report-spoken").textContent = "“" + report.spoken + "”";
     const cards = [
       [money(report.revenue), "confirmed money today"],
@@ -635,6 +790,7 @@ function monitorFallbackSession(phrase) {
 function startMonitor() {
   const root = document.querySelector("#monitor-root");
   if (!root) return;
+  if (!paintTenantBanner()) return;
   const transcript = document.querySelector("#monitor-transcript");
   const tools = document.querySelector("#monitor-tools");
   const progress = document.querySelector("#monitor-progress");
@@ -783,7 +939,8 @@ function startMonitor() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ phrase }),
       });
-    } catch {
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) { showTenantGuard(error.body?.error); return; }
       next = monitorFallbackSession(phrase);
       note = "API unreachable, so this ran on the deterministic zero key browser fallback. Still a simulator, still real menu numbers.";
     }
@@ -796,7 +953,8 @@ function startMonitor() {
     let note = "Press play and the call runs in about six seconds. Barge in cuts the assistant mid sentence. Press 1 confirms at Mama floor.";
     try {
       next = await apiJson("/api/monitor/session");
-    } catch {
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) { showTenantGuard("Your session is finished. Sign in again, or open the read only demo tenant."); return; }
       next = monitorFallbackSession();
       note = "API unreachable, so this is the deterministic zero key browser fallback. Simulator only, no live number claimed.";
     }

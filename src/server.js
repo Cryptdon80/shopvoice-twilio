@@ -19,7 +19,11 @@ import {
 } from "./orders.js";
 import {
   CHANNEL_LABELS,
+  DEMO_TENANT_ID,
+  authorizeTenant,
+  bearerToken,
   createChallenge,
+  createSessionStore,
   demoSession,
   fallbackChannel,
   maskPhone,
@@ -27,6 +31,7 @@ import {
   phoneSession,
   verifyChallenge,
 } from "./auth.js";
+import { sendWhatsAppReceipt, whatsappReceiptState, whatsappSenderConfigured } from "./receipt.js";
 import { corsHeaders } from "./cors.js";
 import { acceptRelayEvent, buildRelaySession } from "./monitor.js";
 import { firebaseConfigured, firebaseWebConfig, verifyFirebaseIdToken } from "./firebase.js";
@@ -49,12 +54,14 @@ let orders = [
     status: "New",
     confirmed: true,
     source: "Seeded demo",
+    tenantId: DEMO_TENANT_ID,
+    whatsappOptIn: false,
     time: "Just now",
   },
   {
     id: "SV-1041", caller: "Demo regular", text: "Keep am for me, two wraps of amala with ewedu, I go come by 6pm",
     items: [{ id: "amala", name: "Amala with ewedu", qty: 2, price: 3000, total: 6000 }],
-    total: 6000, status: "Reserved", confirmed: true, source: "Seeded demo day", time: "Pickup 6pm",
+    total: 6000, status: "Reserved", confirmed: true, source: "Seeded demo day", tenantId: DEMO_TENANT_ID, whatsappOptIn: false, time: "Pickup 6pm",
     reservation: { pickupTime: "6pm" },
   },
   {
@@ -63,11 +70,40 @@ let orders = [
       { id: "amala", name: "Amala with ewedu", qty: 2, price: 3000, total: 6000 },
       { id: "efo", name: "Swallow with efo riro", qty: 1, price: 3200, total: 3200 },
     ],
-    total: 9200, status: "Ready", confirmed: true, source: "Seeded demo day", time: "Earlier today",
+    total: 9200, status: "Ready", confirmed: true, source: "Seeded demo day", tenantId: DEMO_TENANT_ID, whatsappOptIn: false, time: "Earlier today",
   },
 ];
 const pendingByCall = new Map();
 const authChallenges = new Map();
+// Issued sessions live server side with one tenant each. Restart clears
+// them, so an old browser token stops working instead of becoming a
+// shared owner key. Demo sessions read the demo tenant only.
+const sessions = createSessionStore();
+
+function sessionFromRequest(req) {
+  return sessions.resolve(bearerToken(req.headers.authorization));
+}
+
+function guardOrReply(req, res, { action = "read", tenantId } = {}) {
+  const session = sessionFromRequest(req);
+  const decision = authorizeTenant(session, { action, tenantId });
+  if (!decision.ok) {
+    sendJson(res, { ok: false, error: decision.error, signInPath: decision.signInPath, demoPath: decision.demoPath }, decision.status);
+    return null;
+  }
+  return { session, ...decision };
+}
+
+function tenantOrders(tenantId) {
+  return orders.filter((order) => (order.tenantId || DEMO_TENANT_ID) === tenantId);
+}
+
+// Every order that leaves the server carries its honest WhatsApp
+// receipt state: exact message, prepared not sent until a sender is
+// configured and the caller opted in. See src/receipt.js.
+function publicOrder(order) {
+  return { ...order, receiptDelivery: whatsappReceiptState(order) };
+}
 
 // Code delivery. Twilio Verify sends the same code by WhatsApp, SMS, or
 // voice call when TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and
@@ -118,10 +154,13 @@ async function readBody(req) {
   return body;
 }
 
-function createOrder({ caller, text, source }) {
+function createOrder({ caller, text, source, tenantId = DEMO_TENANT_ID, whatsappOptIn = false }) {
   const parsed = parseOrder(text, { caller });
   const order = {
     id: `SV-${sequence++}`,
+    tenantId,
+    whatsappOptIn: whatsappOptIn === true,
+    callerPhone: /^\+[1-9]\d{7,14}$/.test(String(caller || "")) ? String(caller) : null,
     caller: caller || "Phone caller",
     text,
     items: parsed.items,
@@ -181,19 +220,36 @@ export const server = http.createServer(async (req, res) => {
       return sendJson(res, { ok: true, service: "ShopVoice", orders: orders.length });
     }
     if (url.pathname === "/api/menu") return sendJson(res, MENU);
-    if (url.pathname === "/api/orders") return sendJson(res, orders);
-    if (url.pathname === "/api/report") return sendJson(res, dailyReport(orders));
+    if (url.pathname === "/api/orders") {
+      const guard = guardOrReply(req, res);
+      if (!guard) return;
+      return sendJson(res, tenantOrders(guard.tenantId).map(publicOrder));
+    }
+    if (url.pathname === "/api/report") {
+      const guard = guardOrReply(req, res);
+      if (!guard) return;
+      return sendJson(res, { ...dailyReport(tenantOrders(guard.tenantId)), tenantId: guard.tenantId, role: guard.role, readOnly: guard.readOnly });
+    }
 
     // Live Call Monitor. Simulator until a live Twilio number is connected:
     // same Conversation Relay event shapes, deterministic zero key brain.
     if (url.pathname === "/api/monitor/session") {
+      const guard = guardOrReply(req, res);
+      if (!guard) return;
       return sendJson(res, buildRelaySession(url.searchParams.get("phrase") || undefined));
     }
     if (url.pathname === "/api/monitor/simulate" && req.method === "POST") {
+      const guard = guardOrReply(req, res);
+      if (!guard) return;
       const input = JSON.parse((await readBody(req)) || "{}");
       return sendJson(res, buildRelaySession(String(input.phrase || "").slice(0, 500) || undefined));
     }
     if (url.pathname === "/api/monitor/relay-event" && req.method === "POST") {
+      // Mock simulator intake, session guarded like the other monitor
+      // APIs. A real Conversation Relay websocket must instead verify
+      // the Twilio signature. See docs/twilio-number-readiness.md.
+      const guard = guardOrReply(req, res);
+      if (!guard) return;
       const input = JSON.parse((await readBody(req)) || "{}");
       const result = acceptRelayEvent(input);
       return sendJson(res, result, result.ok ? 200 : 400);
@@ -206,10 +262,15 @@ export const server = http.createServer(async (req, res) => {
         google: firebaseConfigured(),
         googleProvider: "firebase",
         demoShop: true,
+        demoTenant: DEMO_TENANT_ID,
+        demoReadOnly: true,
+        ownerApisRequireSession: true,
+        whatsappReceiptSenderConfigured: whatsappSenderConfigured(),
+        liveTwilioNumber: false,
       });
     }
     if (url.pathname === "/api/auth/demo" && req.method === "POST") {
-      return sendJson(res, { ok: true, session: demoSession() });
+      return sendJson(res, { ok: true, session: sessions.issue(demoSession()) });
     }
     if (url.pathname === "/api/auth/firebase-config") {
       const config = firebaseWebConfig();
@@ -220,7 +281,7 @@ export const server = http.createServer(async (req, res) => {
       try {
         const input = JSON.parse((await readBody(req)) || "{}");
         const user = await verifyFirebaseIdToken(input.idToken);
-        return sendJson(res, { ok: true, session: googleSession(user) });
+        return sendJson(res, { ok: true, session: sessions.issue(googleSession(user)) });
       } catch (error) {
         return sendJson(res, { ok: false, error: error.message || "Google sign in did not finish. Try WhatsApp code or the demo shop." }, firebaseConfigured() ? 401 : 501);
       }
@@ -265,18 +326,24 @@ export const server = http.createServer(async (req, res) => {
       const result = verifyChallenge(challenge, input.code);
       if (!result.ok) return sendJson(res, { ok: false, error: result.error }, 400);
       authChallenges.delete(challenge.id);
-      return sendJson(res, { ok: true, session: phoneSession(result.phone, result.channel) });
+      return sendJson(res, { ok: true, session: sessions.issue(phoneSession(result.phone, result.channel)) });
     }
 
     if (url.pathname === "/api/simulate" && req.method === "POST") {
       const input = JSON.parse((await readBody(req)) || "{}");
       const text = String(input.text || "").slice(0, 500);
+      // Caller simulation stays open so judges can order with no signup.
+      // The slip lands in the demo tenant, unless a signed in owner or
+      // demo session is attached, then it lands in that session tenant.
+      const session = sessionFromRequest(req);
+      const tenantId = session?.tenantId || DEMO_TENANT_ID;
       const { order, parsed } = createOrder({
         caller: String(input.caller || "Demo caller").slice(0, 80),
         text,
         source: "Simulated call",
+        tenantId,
       });
-      return sendJson(res, { order, reply: buildReply(parsed), report: dailyReport(orders) });
+      return sendJson(res, { order: publicOrder(order), reply: buildReply(parsed), report: dailyReport(tenantOrders(tenantId)) });
     }
 
     const confirmMatch = url.pathname.match(/^\/api\/orders\/([^/]+)\/confirm$/);
@@ -284,27 +351,34 @@ export const server = http.createServer(async (req, res) => {
       const input = JSON.parse((await readBody(req)) || "{}");
       const order = orders.find((item) => item.id === decodeURIComponent(confirmMatch[1]));
       if (!order) return sendJson(res, { error: "Order not found" }, 404);
+      // Caller confirmation is open for the demo tenant simulation.
+      // A slip in an owner tenant needs that owner session, so knowing
+      // an order id is never enough to confirm another shop order.
+      if ((order.tenantId || DEMO_TENANT_ID) !== DEMO_TENANT_ID) {
+        const guard = guardOrReply(req, res, { tenantId: order.tenantId });
+        if (!guard) return;
+      }
       const speech = String(input.text || "").slice(0, 500);
       const interruption = classifyInterruption(speech);
       if (interruption.type === "revise") {
         mergeRevision(order, interruption);
         order.text = `${order.text} | correction: ${speech}`;
         order.receipt = receiptText(order);
-        return sendJson(res, { order, reply: revisedReply(order), needsConfirmation: true, report: dailyReport(orders) });
+        return sendJson(res, { order: publicOrder(order), reply: revisedReply(order), needsConfirmation: true, report: dailyReport(tenantOrders(order.tenantId || DEMO_TENANT_ID)) });
       }
-      if (interruption.type === "pause") return sendJson(res, { order, reply: repromptReply(1, order.pidgin), needsConfirmation: true });
+      if (interruption.type === "pause") return sendJson(res, { order: publicOrder(order), reply: repromptReply(1, order.pidgin), needsConfirmation: true });
       if (interruption.type === "cancel") {
         order.status = "Cancelled"; order.confirmed = false; order.receipt = receiptText(order);
-        return sendJson(res, { order, reply: confirmationReply(order, false), needsConfirmation: false, report: dailyReport(orders) });
+        return sendJson(res, { order: publicOrder(order), reply: confirmationReply(order, false), needsConfirmation: false, report: dailyReport(tenantOrders(order.tenantId || DEMO_TENANT_ID)) });
       }
       const confirmed = isConfirmation(speech, String(input.digits || ""));
       if (confirmed === null) {
         order.confirmAttempts = (order.confirmAttempts || 0) + 1;
         if (order.confirmAttempts >= 2) confirmOrder(order, false);
-        return sendJson(res, { order, reply: repromptReply(order.confirmAttempts, order.pidgin), needsConfirmation: order.status === "Awaiting confirmation", report: dailyReport(orders) });
+        return sendJson(res, { order: publicOrder(order), reply: repromptReply(order.confirmAttempts, order.pidgin), needsConfirmation: order.status === "Awaiting confirmation", report: dailyReport(tenantOrders(order.tenantId || DEMO_TENANT_ID)) });
       }
       confirmOrder(order, confirmed);
-      return sendJson(res, { order, reply: confirmationReply(order, order.confirmed), needsConfirmation: false, report: dailyReport(orders) });
+      return sendJson(res, { order: publicOrder(order), reply: confirmationReply(order, order.confirmed), needsConfirmation: false, report: dailyReport(tenantOrders(order.tenantId || DEMO_TENANT_ID)) });
     }
 
     const statusMatch = url.pathname.match(/^\/api\/orders\/([^/]+)\/status$/);
@@ -312,13 +386,32 @@ export const server = http.createServer(async (req, res) => {
       const input = JSON.parse((await readBody(req)) || "{}");
       const order = orders.find((item) => item.id === decodeURIComponent(statusMatch[1]));
       if (!order) return sendJson(res, { error: "Order not found" }, 404);
+      const guard = guardOrReply(req, res, { action: "write", tenantId: order.tenantId || DEMO_TENANT_ID });
+      if (!guard) return;
       if (!STATUSES.includes(input.status)) return sendJson(res, { error: "Unknown status" }, 400);
       if (input.status === "New" && order.pivot && !order.pivotApplied) applyPivot(order);
       if (input.status === "New" && order.bargain && !order.bargain.accepted && order.bargain.offer < order.listTotal) order.total = order.bargain.counter;
       order.status = input.status;
       if (["New", "Reserved"].includes(input.status)) order.confirmed = true;
       order.receipt = receiptText(order);
-      return sendJson(res, { order });
+      return sendJson(res, { order: publicOrder(order) });
+    }
+
+    const receiptMatch = url.pathname.match(/^\/api\/orders\/([^/]+)\/receipt\/send$/);
+    if (receiptMatch && req.method === "POST") {
+      await readBody(req);
+      const order = orders.find((item) => item.id === decodeURIComponent(receiptMatch[1]));
+      if (!order) return sendJson(res, { error: "Order not found" }, 404);
+      const guard = guardOrReply(req, res, { action: "write", tenantId: order.tenantId || DEMO_TENANT_ID });
+      if (!guard) return;
+      // Refuses with the exact prepared message and reason until a
+      // WhatsApp sender is configured and the caller opted in. Only an
+      // explicit owner press on a ready receipt reaches Twilio.
+      const result = await sendWhatsAppReceipt(order);
+      if (!result.ok) return sendJson(res, { ...result, order: publicOrder(order) }, 409);
+      order.receiptMessageSid = result.messageSid;
+      order.receiptSentAt = new Date().toISOString();
+      return sendJson(res, { ...result, order: publicOrder(order) });
     }
 
     if (url.pathname === "/twilio/voice") {
@@ -392,9 +485,9 @@ export const server = http.createServer(async (req, res) => {
       return send(res, "text/xml", twiml(`<Say>${escapeXml(confirmationReply(order, order.confirmed))}</Say>`));
     }
 
-    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html", "/monitor": "monitor.html" };
+    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html", "/monitor": "monitor.html", "/readiness": "readiness.html" };
     const file = routes[url.pathname] || url.pathname.slice(1);
-    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "monitor.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
+    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "monitor.html", "readiness.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
       return send(res, "text/plain", "Not found", 404);
     }
     const types = {

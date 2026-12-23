@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twilio number readiness | ShopVoice</title>
+  <meta name="description" content="ShopVoice Twilio number readiness checklist: provisioning, Conversation Relay, Verify, WhatsApp sender, judge test access, costs and honest claim rules. No live number yet.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body data-page="readiness">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <main id="top">
+    <section class="pagehero reveal">
+      <p class="proofpill"><span class="dot"></span>TWILIO READINESS · NO LIVE NUMBER YET</p>
+      <h1>Ready for the number.<br>Honest before it.</h1>
+      <p class="highlight"><mark>Webhook ready. Simulator labelled. Receipts prepared, not sent.</mark></p>
+      <p class="sub">No live Twilio number is provisioned or verified for ShopVoice yet. This page is the checklist from here to a judge dialable number, with the costs and card risks named before anyone spends.</p>
+      <span class="pagebadge">Promo credit expires 25 Jan 2027</span>
+    </section>
+
+    <section class="readiness reveal" aria-labelledby="readiness-title">
+      <h2 id="readiness-title">The checklist</h2>
+      <p class="statusline">Key dates: promo credit review after 4 January 2027. Promo credit expiry 25 January 2027. Hackathon deadline 26 January 2027 at 02:00 WAT.</p>
+
+      <div class="checkcard">
+        <h3>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.6 3.5c.3-.7 1.2-1 1.9-.6l2 1.2c.6.4.9 1.1.6 1.8L10.2 8c1 2 2.7 3.7 4.7 4.7l2.1-.9c.7-.3 1.4 0 1.8.6l1.2 2c.4.7.1 1.6-.6 1.9l-1.5.7c-.5.2-1 .3-1.5.1C11.4 15.5 8.5 12.6 6.9 7.6c-.2-.5-.1-1 .1-1.5l.6-1.6z" fill="currentColor" transform="translate(1.5 2) scale(.92)"/></svg>
+          Number provisioning
+        </h3>
+        <ul>
+          <li>Check trial limits first. A trial number that only reaches verified callers is not judge ready.</li>
+          <li>Buy one voice capable number. Check country documents, monthly rental and inbound per minute price in the console at purchase time.</li>
+          <li>Point the voice webhook to <code>POST https://shopvoice-twilio.fly.dev/twilio/voice</code> and set a status callback so failed calls leave evidence.</li>
+          <li>Validate the Twilio request signature on every webhook before trusting caller numbers.</li>
+          <li>Keep the number private until an outside phone completes the full order loop.</li>
+        </ul>
+      </div>
+
+      <div class="checkcard">
+        <h3>Conversation Relay, then Media Streams only if needed</h3>
+        <ul>
+          <li>The <a href="/monitor">monitor</a> already runs Relay shaped events: setup, prompt, interrupt with what the caller heard, DTMF and streamed tokens. It is a labelled simulator until a live number connects.</li>
+          <li>Live step: a TwiML endpoint returning Connect with ConversationRelay to a <code>wss://</code> websocket, handling setup, prompt, interrupt, dtmf and error events.</li>
+          <li>Map the called number to its shop tenant server side. Never trust a tenant id sent by a caller.</li>
+          <li>Keep the Gather speech and keypad path as fallback, with the deterministic parser and callback slip.</li>
+          <li>Media Streams only if raw audio control is truly needed. It means running speech recognition and synthesis yourself, with more latency and cost risk.</li>
+        </ul>
+      </div>
+
+      <div class="checkcard">
+        <h3>Verify, WhatsApp and SMS</h3>
+        <ul>
+          <li>Sign in codes use Twilio Verify: <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code> and <code>TWILIO_VERIFY_SERVICE_SID</code> on the API host only. WhatsApp code first, SMS and voice call fallbacks.</li>
+          <li>Receipts need a registered WhatsApp sender: <code>TWILIO_WHATSAPP_FROM</code> in <code>whatsapp:+234...</code> form. Until then receipts stay labelled Prepared, not sent, with send disabled and the reason shown.</li>
+          <li>Business initiated WhatsApp outside the 24 hour window needs an approved template: <code>TWILIO_WHATSAPP_CONTENT_SID</code>.</li>
+          <li>Caller opt in is recorded before any receipt send. Masked demo numbers are never messaged.</li>
+        </ul>
+      </div>
+
+      <div class="checkcard">
+        <h3>Judge test access</h3>
+        <ul>
+          <li>Test from a phone that is not the owner phone: two jollof and one cold zobo, 7,800 naira total, press 1, New slip on the counter.</li>
+          <li>Test no, press 2, silence, mid readback correction, and the sold out beans pivot on the live number.</li>
+          <li>Publish the number in international format with calling hours in WAT, one example order, and the simulator as fallback.</li>
+          <li>Say plainly if judges abroad pay international call charges. Nobody should be blocked by call cost.</li>
+          <li>Check balance daily through judging. Promo credit expires 25 January 2027, before the deadline, so paid balance must cover judging after expiry.</li>
+        </ul>
+      </div>
+
+      <div class="checkcard">
+        <h3>Costs and card risks</h3>
+        <ul>
+          <li>List every charge before upgrading: number rental, inbound voice minutes, Relay or speech usage, Verify, WhatsApp template messages, SMS segments, enhanced speech surcharge.</li>
+          <li>Upgrading a trial account can require a payment card and identity checks. That is the account owner step only. Card details never go in chat or code.</li>
+          <li>Set a low balance alert. Leave auto recharge off unless the owner chooses it with a cap.</li>
+          <li>A public number can attract spam and long test calls. Set call time limits and watch usage daily.</li>
+          <li>Release the number after the hackathon if it is not going into real shop use.</li>
+        </ul>
+      </div>
+
+      <h2>Honest claim rules</h2>
+      <ul>
+        <li>No live number claim until a real call from an outside phone completes the full order loop.</li>
+        <li>No live Conversation Relay claim until a real Relay websocket session completes a call.</li>
+        <li>No sent receipt claim until Twilio returns a message SID for that exact receipt.</li>
+        <li>No judge ready claim while trial limits block unverified callers.</li>
+      </ul>
+      <p>Full checklist with tenant and data readiness: <code>docs/twilio-number-readiness.md</code> in the repo.</p>
+    </section>
+  </main>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>No live Twilio number yet. Simulator and prepared receipts are labelled.</span></footer>
+  <script src="/app.js"></script>
+</body>
+</html>

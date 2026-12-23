@@ -88,13 +88,25 @@ export function verifyChallenge(challenge, code, now = Date.now()) {
   return { ok: true, phone: challenge.phone, channel: challenge.channel };
 }
 
+export const DEMO_TENANT_ID = "demo-mama-t";
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function tenantIdFor(kind, identity) {
+  const digest = crypto.createHash("sha256").update(`${kind}:${identity}`).digest("hex").slice(0, 12);
+  return `shop-${digest}`;
+}
+
 export function demoSession(now = Date.now()) {
   return {
     token: crypto.randomBytes(24).toString("hex"),
     shop: "Mama T Kitchen",
+    tenantId: DEMO_TENANT_ID,
+    tenantLabel: "Demo tenant. Mama T Kitchen sample data, read only.",
     role: "demo",
+    readOnly: true,
     label: "Demo shop. No signup, nothing saved.",
     createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
   };
 }
 
@@ -102,14 +114,100 @@ export function phoneSession(phone, channel, now = Date.now()) {
   return {
     token: crypto.randomBytes(24).toString("hex"),
     shop: "Your shop",
+    tenantId: tenantIdFor("phone", phone),
+    tenantLabel: "Your shop tenant. Only orders for this shop are shown.",
     role: "owner",
+    readOnly: false,
     phone: maskPhone(phone),
     channel,
     label: `Signed in with ${CHANNEL_LABELS[channel] || "phone code"}.`,
     createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
   };
 }
 
 export function googleSession(user, now = Date.now()) {
-  return { token: crypto.randomBytes(24).toString("hex"), shop: "Your shop", role: "owner", email: user.email, name: user.name || "", provider: "firebase-google", label: "Signed in with Google.", createdAt: now };
+  return {
+    token: crypto.randomBytes(24).toString("hex"),
+    shop: "Your shop",
+    tenantId: tenantIdFor("google", user.uid || user.email),
+    tenantLabel: "Your shop tenant. Only orders for this shop are shown.",
+    role: "owner",
+    readOnly: false,
+    email: user.email,
+    name: user.name || "",
+    provider: "firebase-google",
+    label: "Signed in with Google.",
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  };
+}
+
+// Server side session registry. The browser token alone proves nothing:
+// the server must have issued it, it must be unexpired, and it carries
+// exactly one tenant. There is no shared owner code and no universal OTP.
+// A phone or Google sign in creates that shop tenant from the verified
+// identity, so one owner never lands inside another shop counter.
+export function createSessionStore() {
+  const byTokenHash = new Map();
+  const hash = (token) => crypto.createHash("sha256").update(String(token || "")).digest("hex");
+  return {
+    issue(session) {
+      if (!session?.token || !session.tenantId) throw new Error("Session needs a token and a tenant");
+      const { token, ...stored } = session;
+      byTokenHash.set(hash(token), stored);
+      return session;
+    },
+    resolve(token, now = Date.now()) {
+      if (!token) return null;
+      const stored = byTokenHash.get(hash(token));
+      if (!stored) return null;
+      if (stored.expiresAt && now > stored.expiresAt) {
+        byTokenHash.delete(hash(token));
+        return null;
+      }
+      return { ...stored };
+    },
+    revoke(token) {
+      return byTokenHash.delete(hash(token));
+    },
+    size() {
+      return byTokenHash.size;
+    },
+  };
+}
+
+export function bearerToken(header = "") {
+  const match = String(header || "").match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : "";
+}
+
+// Guard decision for owner surfaces. Demo may read the labelled demo
+// tenant only. Writes need an owner session for that same tenant.
+export function authorizeTenant(session, { action = "read", tenantId } = {}) {
+  if (!session) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Sign in to your shop, or try the demo shop. Counter, report and monitor are not open without a session.",
+      signInPath: "/signin",
+      demoPath: "/signin#demo",
+    };
+  }
+  if (!["demo", "owner"].includes(session.role) || !session.tenantId) {
+    return { ok: false, status: 403, error: "This session has no shop tenant. Sign in again, or try the demo shop.", signInPath: "/signin", demoPath: "/signin#demo" };
+  }
+  if (tenantId && tenantId !== session.tenantId) {
+    return { ok: false, status: 403, error: "That order belongs to a different shop tenant.", signInPath: "/signin", demoPath: "/signin#demo" };
+  }
+  if (action === "write" && (session.role !== "owner" || session.readOnly)) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Demo tenant is read only. Sign in to your shop to work real slips.",
+      signInPath: "/signin",
+      demoPath: "/signin#demo",
+    };
+  }
+  return { ok: true, status: 200, tenantId: session.tenantId, role: session.role, readOnly: Boolean(session.readOnly) };
 }

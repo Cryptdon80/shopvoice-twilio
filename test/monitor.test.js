@@ -104,21 +104,27 @@ test("monitor page, nav, route and endpoints are wired, hero untouched", async (
   assert.equal(html.status, 200);
   assert.match(await html.text(), /Live call monitor|Watch the call/);
 
-  const session = await (await fetch(`${base}/api/monitor/session`)).json();
+  const unauth = await fetch(`${base}/api/monitor/session`);
+  assert.equal(unauth.status, 401);
+  const demo = await (await fetch(`${base}/api/auth/demo`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+  })).json();
+  const auth = { authorization: `Bearer ${demo.session.token}` };
+  const session = await (await fetch(`${base}/api/monitor/session`, { headers: auth })).json();
   assert.equal(session.simulator, true);
   assert.equal(session.liveNumber, false);
   assert.equal(session.order.agreedTotal, 7100);
 
   const simulated = await (await fetch(`${base}/api/monitor/simulate`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { ...auth, "content-type": "application/json" },
     body: JSON.stringify({ phrase: "Abeg, two wraps of amala with ewedu, plus swallow with efo riro" }),
   })).json();
   assert.equal(simulated.order.listTotal, 9200);
 
   const relay = await fetch(`${base}/api/monitor/relay-event`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { ...auth, "content-type": "application/json" },
     body: JSON.stringify({ type: "dtmf", digit: "1" }),
   });
   assert.equal(relay.status, 200);
@@ -126,7 +132,7 @@ test("monitor page, nav, route and endpoints are wired, hero untouched", async (
 
   const rejected = await fetch(`${base}/api/monitor/relay-event`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { ...auth, "content-type": "application/json" },
     body: JSON.stringify({ type: "nope" }),
   });
   assert.equal(rejected.status, 400);
