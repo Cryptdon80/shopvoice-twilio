@@ -1,4 +1,4 @@
 {
-  "outputDirectory": "public",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "outputDirectory": "public"
 }

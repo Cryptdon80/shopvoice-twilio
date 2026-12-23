@@ -3,40 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ShopVoice | Mama T Kitchen</title>
-  <meta name="description" content="ShopVoice answers the Mama T Kitchen phone in English and Pidgin, reads the total back for confirmation, and puts the order ticket on the counter screen.">
+  <title>Mama T Kitchen | ShopVoice</title>
+  <meta name="description" content="ShopVoice answers the Mama T Kitchen phone in English and Pidgin, confirms every total, and puts the ticket on the counter.">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css">
   <script>document.documentElement.classList.add("js");</script>
 </head>
-<body>
+<body data-page="home">
   <header class="topbar">
-    <a class="brand" href="#top" aria-label="ShopVoice home">
-      <img src="/logo.svg" alt="" width="40" height="40">
-      <span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span>
-    </a>
-    <nav class="desknav" aria-label="Main">
-      <a href="#demo-section">Demo</a>
-      <a href="#elite">Mama rules</a>
-      <a href="#counter">Counter</a>
-      <a href="#menu">Menu</a>
-      <a href="#how">How it works</a>
-      <span class="live"><i aria-hidden="true"></i>Counter screen live</span>
-    </nav>
-    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu">
-      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-    </button>
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu">Menu</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
-  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden>
-    <a href="#demo-section">Demo</a>
-    <a href="#counter">Counter</a>
-    <a href="#menu">Menu</a>
-    <a href="#how">How it works</a>
-    <p class="mobilemenu-note">One call in. One order slip on the counter.</p>
-  </nav>
-
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu">Menu</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
   <main id="top">
-    <section class="hero" id="demo-section">
+<section class="hero" id="demo-section">
       <div class="herocopy">
         <p class="proofpill"><span class="dot" aria-hidden="true"></span>TWILIO VOICE · ENGLISH + PIDGIN · LAGOS</p>
         <h1>Mama T is cooking.<br>The phone keeps ringing.</h1>
@@ -45,28 +26,28 @@
 
         <div class="callcard">
           <div>
-            <small>TRY THE DEMO CALL</small>
+            <small>START ON THE ORDER PAGE</small>
             <strong class="typedline"><span id="typed" aria-hidden="true">&ldquo;Abeg, two jollof and one cold zobo.&rdquo;</span><span class="caret" aria-hidden="true"></span><span class="sr-only">Example orders rotate here, starting with two jollof and one cold zobo.</span></strong>
-            <span class="callnote">Same parser as the Twilio webhook. Not a live call.</span>
+            <span class="callnote">Live call flow, simulated safely. Same parser as the Twilio webhook.</span>
           </div>
-          <button id="demo" type="button">
+          <a class="demolink" href="/order">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.6 3.5c.3-.7 1.2-1 1.9-.6l2 1.2c.6.4.9 1.1.6 1.8L10.2 8c1 2 2.7 3.7 4.7 4.7l2.1-.9c.7-.3 1.4 0 1.8.6l1.2 2c.4.7.1 1.6-.6 1.9l-1.5.7c-.5.2-1 .3-1.5.1C11.4 15.5 8.5 12.6 6.9 7.6c-.2-.5-.1-1 .1-1.5l.6-1.6z" fill="currentColor" transform="translate(1.5 2) scale(.92)"/></svg>
-            Simulate call
-          </button>
+            Place an order
+          </a>
         </div>
 
         <div class="examples" aria-label="More example orders">
-          <button type="button" data-phrase="Oya, three suya and two dodo">Three suya, two dodo</button>
-          <button type="button" data-phrase="No be two, na three jollof and one meat pie">Correct my order</button>
-          <button type="button" data-phrase="Hello, are you open?">Unclear order</button>
-          <button type="button" data-phrase="Na my usual abeg">My usual</button>
-          <button type="button" data-phrase="Keep am for me, two suya, I go come by 6pm">Keep am till 6pm</button>
-          <button type="button" data-phrase="Abeg two jollof and one cold zobo, I go pay 6000 last">Bargain with me</button>
-          <button type="button" data-phrase="I hear say jollof na 2000, give me one jollof">Wrong price claim</button>
-          <button type="button" data-phrase="Give me two meat pie">Meat pie don finish</button>
+          <a class="examplelink" href="/order?phrase=Oya,%20two%20amala%20and%20ewedu%20and%20one%20efo%20riro">Two amala, one efo riro</a>
+          <a class="examplelink" href="/order?phrase=No%20be%20two,%20na%20three%20jollof%20and%20one%20meat%20pie">Correct my order</a>
+          <a class="examplelink" href="/order?phrase=Hello,%20are%20you%20open?">Unclear order</a>
+          <a class="examplelink" href="/order?phrase=Na%20my%20usual%20abeg">My usual</a>
+          <a class="examplelink" href="/order?phrase=Keep%20am%20for%20me,%20two%20amala%20and%20ewedu,%20I%20go%20come%20by%206pm">Keep am till 6pm</a>
+          <a class="examplelink" href="/order?phrase=Abeg%20two%20jollof%20and%20one%20cold%20zobo,%20I%20go%20pay%206000%20last">Bargain with me</a>
+          <a class="examplelink" href="/order?phrase=I%20hear%20say%20jollof%20na%202000,%20give%20me%20one%20jollof">Wrong price claim</a>
+          <a class="examplelink" href="/order?phrase=Give%20me%20two%20beans%20porridge">Beans don finish</a>
         </div>
 
-        <p id="reply" class="reply" aria-live="polite"></p>
+        <p class="reply">Tap a phrase and it opens on the Order page, ready to simulate.</p>
         <ul class="livechecks" aria-label="What every call gets">
           <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Total read back</li>
           <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Yes before cooking</li>
@@ -74,8 +55,8 @@
         </ul>
         <div class="herocounters" aria-label="Demo numbers">
           <div class="hcount hc-yellow"><strong><span data-count="7800" data-prefix="&#8358;">&#8358;0</span></strong><span>demo order read back</span></div>
-          <div class="hcount hc-mint"><strong><span data-count="14">0</span>/14</strong><span>elite tests passing</span></div>
-          <div class="hcount hc-pink"><strong><span data-count="5">0</span></strong><span>menu items, real prices</span></div>
+          <div class="hcount hc-mint"><strong><span data-count="22">0</span>/22</strong><span>elite tests passing</span></div>
+          <div class="hcount hc-pink"><strong><span data-count="9">0</span></strong><span>menu items, real prices</span></div>
         </div>
       </div>
 
@@ -106,16 +87,13 @@
       </aside>
       </div>
     </section>
-
-
-    <div class="ticker" aria-hidden="true">
+<div class="ticker" aria-hidden="true">
       <div class="ticker-track">
-        <span>Jollof &#8358;3,500</span><span>Suya &#8358;2,500</span><span>Dodo &#8358;1,200</span><span>Meat pie &#8358;1,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
-        <span>Jollof &#8358;3,500</span><span>Suya &#8358;2,500</span><span>Dodo &#8358;1,200</span><span>Meat pie &#8358;1,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
+        <span>Jollof &#8358;3,500</span><span>Amala and ewedu &#8358;3,000</span><span>Dodo &#8358;1,200</span><span>Swallow and egusi &#8358;3,200</span><span>Efo riro &#8358;3,200</span><span>Fried rice &#8358;3,500</span><span>Beans &#8358;2,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
+        <span>Jollof &#8358;3,500</span><span>Amala and ewedu &#8358;3,000</span><span>Dodo &#8358;1,200</span><span>Swallow and egusi &#8358;3,200</span><span>Efo riro &#8358;3,200</span><span>Fried rice &#8358;3,500</span><span>Beans &#8358;2,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
       </div>
     </div>
-
-    <section class="notes reveal" id="notes" aria-labelledby="notes-title">
+<section class="notes reveal" id="notes" aria-labelledby="notes-title">
       <div class="noteshead">
         <div>
           <p class="eyebrow">NOTES ON THE COUNTER</p>
@@ -135,19 +113,19 @@
           <small>ORDERS</small>
           <h3>Every slip lands on the counter.</h3>
           <p>Caller, items, total and status on one slip. New to Cooking to Ready, worked from the counter screen.</p>
-          <a href="#counter">See the counter</a>
+          <a href="/counter">See the counter</a>
         </article>
         <article class="note note-menu">
           <small>MENU</small>
           <h3>Priced from the real menu.</h3>
-          <p>Five items with real prices. Say dodo and it still prices fried plantain at &#8358;1,200. No guessing.</p>
-          <a href="#menu">See the menu</a>
+          <p>Nine Nigerian dishes with real prices. Rice, amala, swallow, egusi, efo riro, beans, plantain and zobo. Say dodo and it still prices fried plantain at &#8358;1,200. No guessing.</p>
+          <a href="/menu">See the menu</a>
         </article>
         <article class="note note-callback">
           <small>CALLBACK</small>
           <h3>Unclear means callback.</h3>
           <p>If the order is not clear, or the caller says no, the slip waits as Needs callback with the number kept.</p>
-          <a href="#how">How it works</a>
+          <a href="/order#how">How it works</a>
         </article>
       </div>
       <div class="notesdots" id="notes-dots" role="group" aria-label="Choose a note">
@@ -156,9 +134,7 @@
         <button type="button" data-note="2" aria-label="Show callback note"></button>
       </div>
     </section>
-
-
-    <section class="elite reveal" id="elite" aria-labelledby="elite-title">
+<section class="elite reveal" id="elite" aria-labelledby="elite-title">
       <p class="eyebrow">MAMA T RULES, BUILT IN</p>
       <h2 id="elite-title">Not a chatbot. A counter hand with rules.</h2>
       <p class="sectionnote">Five elite behaviours run in the same parser as the Twilio webhook. Tap any demo phrase above and watch the reply and the counter slip change. Demo memory and demo stock are labelled, never dressed as real customer data.</p>
@@ -167,51 +143,11 @@
         <article class="elitecard card-usual"><small>02 · USUAL MEMORY</small><h3>“Na my usual” works for regulars.</h3><p>Seeded demo regular, 6 visits: two jollof and one cold zobo read back for a yes. A caller with no saved usual is never guessed.</p></article>
         <article class="elitecard card-bargain"><small>03 · BARGAIN FLOOR</small><h3>Bargain, but never below Mama floor.</h3><p>A &#8358;6,000 offer on a &#8358;7,800 order counters at the &#8358;7,100 floor. An offer inside the floor is accepted and the saving is spoken.</p></article>
         <article class="elitecard card-keep"><small>04 · KEEP AM</small><h3>Reserve it. Pickup time locked.</h3><p>“Keep am for me, I go come by 6pm” becomes a Reserved slip, held till pickup plus 30 minutes grace.</p></article>
-        <article class="elitecard card-pivot"><small>05 · OUT OF STOCK PIVOT</small><h3>Finished? Pivot with permission.</h3><p>Meat pie is sold out in the demo stock. ShopVoice offers fried plantain instead and waits for yes. No silent swap, ever.</p></article>
-        <article class="elitecard card-report"><small>06 · OWNER REPORT</small><h3>Mama hears her day in one breath.</h3><p>Confirmed money, callbacks, reservations, top item and low stock, spoken plain at close. Live from the counter slips below.</p><a href="#report">Hear today report</a></article>
+        <article class="elitecard card-pivot"><small>05 · OUT OF STOCK PIVOT</small><h3>Finished? Pivot with permission.</h3><p>Beans porridge is sold out in the demo stock. ShopVoice offers fried plantain instead and waits for yes. No silent swap, ever.</p></article>
+        <article class="elitecard card-report"><small>06 · OWNER REPORT</small><h3>Mama hears her day in one breath.</h3><p>Confirmed money, callbacks, reservations, top item and low stock, spoken plain at close. Live from the counter slips below.</p><a href="/report">Hear today report</a></article>
       </div>
     </section>
-
-    <section class="report reveal" id="report" aria-labelledby="report-title">
-      <div class="reporthead">
-        <div><p class="eyebrow">OWNER DAILY REPORT</p><h2 id="report-title">Mama T, na your day be this.</h2></div>
-        <span class="reportbadge">Seeded demo day included</span>
-      </div>
-      <p class="reportspoken" id="report-spoken">Loading today report from the counter slips...</p>
-      <div class="reportgrid" id="report-grid"></div>
-    </section>
-
-    <section class="panel reveal" id="counter" aria-labelledby="orders-title">
-      <div class="panelhead">
-        <div>
-          <small>COUNTER SCREEN · KITCHEN VIEW</small>
-          <h2 id="orders-title">Order slips coming in</h2>
-          <p class="panelnote">New, Cooking, Ready. Anything unclear waits as Needs callback. One seeded demo order is shown and labelled.</p>
-        </div>
-        <span id="count"></span>
-      </div>
-      <div id="orders"></div>
-      <div class="proof">
-        <div class="stat stat-value"><strong id="revenue">&#8358;0</strong><span>value captured</span></div>
-        <div class="stat stat-confirmed"><strong id="confirmed">0</strong><span>caller confirmed</span></div>
-        <div class="stat stat-callback"><strong id="callbacks">0</strong><span>need callback</span></div>
-      </div>
-    </section>
-
-    <section class="menu reveal" id="menu" aria-labelledby="menu-title">
-      <p class="eyebrow">THE MENU IT PRICES FROM</p>
-      <h2 id="menu-title">Five items. Real prices. Real stock. No guessing.</h2>
-      <p class="sectionnote">These are the exact items and prices in the order parser. Callers can say dodo for fried plantain, and the slip still prices it right.</p>
-      <ul class="menulist">
-        <li><span>Jollof rice and chicken</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,500</strong></li>
-        <li><span>Beef suya <em class="stock stock-low">only 3 left</em></span><span class="leader" aria-hidden="true"></span><strong>&#8358;2,500</strong></li>
-        <li><span>Fried plantain (dodo)</span><span class="leader" aria-hidden="true"></span><strong>&#8358;1,200</strong></li>
-        <li><span>Cold zobo</span><span class="leader" aria-hidden="true"></span><strong>&#8358;800</strong></li>
-        <li><span>Meat pie <em class="stock stock-out">sold out today</em></span><span class="leader" aria-hidden="true"></span><strong>&#8358;1,000</strong></li>
-      </ul>
-    </section>
-
-    <section class="how reveal" id="how" aria-labelledby="how-title">
+<section class="how reveal" id="how" aria-labelledby="how-title">
       <p class="eyebrow">HOW IT WORKS</p>
       <h2 id="how-title">One call. One slip. One yes.</h2>
       <ol class="steps">
@@ -229,11 +165,7 @@
       <p class="nextstep">Next, honestly: a public deploy, a live Twilio number tested end to end, then Conversation Relay for a more natural back and forth. No live number is claimed as working yet.</p>
     </section>
   </main>
-
-  <footer>
-    <span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span>
-    <span>Seeded demo labelled. Simulated calls use the same parser as the Twilio webhook.</span>
-  </footer>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Simulated calls use the same parser as the Twilio webhook.</span></footer>
   <script src="/app.js"></script>
 </body>
 </html>

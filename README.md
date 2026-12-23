@@ -1,2 +1,106 @@
-# shopvoice-twilio
-ShopVoice - Twilio voice commerce
+# ShopVoice
+
+Mama T is serving customers, frying plantain and answering the phone at the same time. When she misses a call, that order is gone.
+
+ShopVoice answers the shop line with Twilio, listens in English or Nigerian Pidgin, writes the order down, prices it from the menu, asks the caller to confirm, and puts the ticket on a counter screen she can glance at.
+
+## The one journey
+
+1. A customer calls the Twilio number.
+2. They say: "Abeg, two jollof and one cold zobo."
+3. ShopVoice reads back the items and the ₦7,800 total.
+4. The caller says yes or presses 1.
+5. The confirmed order appears on the dashboard as **New**.
+6. Staff move it to **Cooking**, then **Ready**.
+
+If the caller says no, presses 2, or the speech is unclear, the order becomes **Needs callback**. The kitchen does not act on a guessed order.
+
+That is the whole demo. No account creation, no settings maze.
+
+## Pages
+
+- `/` Home: the story, live demo entry, Mama T rules and how it works.
+- `/order` Order: simulate a call, type what the caller says, interrupt the confirmation, correct it, then confirm with yes or press 1.
+- `/counter` Counter: kitchen slips from New to Cooking to Ready, callbacks kept safe.
+- `/report` Report: owner daily report from the same counter slips.
+- `/menu` Menu: exact items, prices and demo stock the parser uses.
+
+Clean routes and `.html` routes both work on the Node server.
+
+## Mama T rules (elite behaviours)
+
+All five run in the same parser as the Twilio webhook, with demo buttons on the Order page:
+
+1. **Truth grounded prices.** "I hear say jollof na 2000" is corrected calmly to the menu price, ₦3,500, and the menu price is what gets charged.
+2. **Usual memory.** "Na my usual abeg" reads back the seeded demo regular order (2 jollof, 1 cold zobo, 6 demo visits) for a yes. A caller with no saved usual is never guessed.
+3. **Bargaining floor.** Every item carries a private floor set by Mama T. A ₦6,000 offer on the ₦7,800 order counters at the ₦7,100 floor and never below. An offer inside the floor is accepted and the saving is spoken.
+4. **Keep am reservation.** "Keep am for me, two amala and ewedu, I go come by 6pm" becomes a Reserved slip held till pickup plus 30 minutes grace.
+5. **Out of stock pivot.** Demo stock has beans porridge sold out and amala and ewedu at 3 left. ShopVoice offers fried plantain instead and waits for a yes. No silent swap.
+6. **Owner daily report.** `GET /api/report` and the report panel speak the day in one breath: confirmed money, callbacks, reservations waiting, top item, sold out and low stock. Seeded demo day orders are labelled.
+
+## Run it
+
+```bash
+npm start
+# http://localhost:4173
+npm test
+```
+
+The dashboard includes one seeded demo order, labelled as seeded. The **Simulate call** button and example phrases run the same order parser as the phone webhook. They are not presented as live calls.
+
+## Deploy (GitHub ready)
+
+The server is plain Node with no dependencies. It reads `PORT` from the environment and falls back to 4173, so it runs as-is on Render, Railway, Fly, or any host that runs `npm start`.
+
+Render, using the included `render.yaml`:
+
+1. Push this folder to GitHub.
+2. In Render, choose New, then Blueprint, and pick the repo. The blueprint creates a free web service named `shopvoice` with `npm start` and a `/health` health check.
+3. Wait for the deploy, then open the service URL and check `/health` returns `{"ok":true,...}`.
+
+Any other host: set the start command to `npm start` (a `Procfile` with `web: npm start` is included) and let the host set `PORT`.
+
+## Twilio setup
+
+Point a Twilio voice number webhook to:
+
+```text
+POST https://your-deployment.example/twilio/voice
+```
+
+The handler gathers speech, sends the transcript to `/twilio/order`, reads the priced order back, then uses `/twilio/confirm` for a spoken yes or no, or keypad 1 or 2.
+
+Live call quality handling:
+
+- Barge in is on, so the caller can interrupt the readback instead of waiting for it to finish.
+- Confirmation accepts yes, no, keypad 1, keypad 2, pause, cancel, and corrections such as "Wait, add one zobo" or "No be two, na three".
+- A correction revises the same order slip and asks for a fresh confirmation. The kitchen never sees the old total as confirmed.
+- Silence or unclear confirmation reprompts once with the keypad fallback, then becomes Needs callback.
+- Unclear first order speech, or very low speech confidence, reprompts once with an example before callback.
+- Menu and Pidgin hints, a 6 second input timeout, 20 second max speech time, and empty result handling are set on every Gather.
+- Enhanced phone call speech recognition is available only when `TWILIO_ENHANCED_SPEECH=true` is set, because Twilio may charge extra for it. It is off by default.
+
+Conversation Relay is the next step for a more natural back and forth once the public deployment and Twilio number are tested together. SMS or WhatsApp receipt sending is also next. The receipt text is prepared on each order, but it is not claimed as sent yet.
+
+## Honest limits, right now
+
+- No public deployment is live yet, and no live Twilio number has been tested end to end. The webhook path above is ready to point a number at. Nothing here claims a real call has come through.
+- The counter screen opens with one seeded demo order, labelled Seeded demo. Simulated calls use the same parser as the webhook, but they are not live calls.
+- Receipt text is prepared on each order. It is not sent by SMS or WhatsApp yet.
+- Orders live in memory. A restart clears them back to the seeded demo orders. A real shop deployment needs a database.
+- Usual memory, stock levels and bargain floors are seeded demo data in code. A real shop sets them from its own menu and customer consent records.
+- Conversation Relay is next, after the deploy and number test, for a more natural back and forth than gather and confirm.
+
+## Why this fits the rubric
+
+- **Technological implementation:** Twilio voice webhook, speech and keypad confirmation, menu priced order extraction, callback handling, live counter screen.
+- **Design:** one call, one confirmation, one ticket. Built around how customers actually talk.
+- **Potential impact:** small food shops lose orders when the phone rings during service. This catches those calls without forcing customers to download an app.
+- **Innovation:** Pidgin aware ordering for a specific shop, with correction handling and a callback path when the order is not clear.
+- **Presentation:** live call in the first 15 seconds, total spoken back, ticket lands on screen, staff move it through the kitchen.
+
+Research notes and the remaining proof checklist are in [RESEARCH.md](RESEARCH.md). The demo script is in [DEMO.md](DEMO.md).
+
+## Licence
+
+MIT

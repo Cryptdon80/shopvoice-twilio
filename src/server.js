@@ -1,0 +1,282 @@
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  MENU,
+  applyPivot,
+  buildReply,
+  confirmationReply,
+  dailyReport,
+  isConfirmation,
+  classifyInterruption,
+  mergeRevision,
+  parseOrder,
+  receiptText,
+  repromptReply,
+  revisedReply,
+  spokenSummary,
+} from "./orders.js";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(root, "../public");
+const STATUSES = ["Awaiting confirmation", "New", "Cooking", "Ready", "Reserved", "Needs callback", "Cancelled"];
+
+let sequence = 1043;
+let orders = [
+  {
+    id: "SV-1042",
+    caller: "+234 803 ••• 2214",
+    text: "Abeg, two jollof and one cold zobo",
+    items: [
+      { id: "jollof", name: "Jollof rice and chicken", qty: 2, price: 3500, total: 7000 },
+      { id: "zobo", name: "Cold zobo", qty: 1, price: 800, total: 800 },
+    ],
+    total: 7800,
+    status: "New",
+    confirmed: true,
+    source: "Seeded demo",
+    time: "Just now",
+  },
+  {
+    id: "SV-1041", caller: "Demo regular", text: "Keep am for me, two amala and ewedu, I go come by 6pm",
+    items: [{ id: "amala", name: "Amala and ewedu", qty: 2, price: 3000, total: 6000 }],
+    total: 6000, status: "Reserved", confirmed: true, source: "Seeded demo day", time: "Pickup 6pm",
+    reservation: { pickupTime: "6pm" },
+  },
+  {
+    id: "SV-1040", caller: "+234 905 \u2022\u2022\u2022 1180", text: "Two amala and ewedu and one efo riro",
+    items: [
+      { id: "amala", name: "Amala and ewedu", qty: 2, price: 3000, total: 6000 },
+      { id: "efo", name: "Swallow and efo riro", qty: 1, price: 3200, total: 3200 },
+    ],
+    total: 9200, status: "Ready", confirmed: true, source: "Seeded demo day", time: "Earlier today",
+  },
+];
+const pendingByCall = new Map();
+
+function escapeXml(value) {
+  return String(value).replace(/[<>&'"]/g, (char) => ({
+    "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;",
+  }[char]));
+}
+
+function send(res, type, body, status = 200) {
+  res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
+  res.end(body);
+}
+
+function sendJson(res, value, status = 200) {
+  send(res, "application/json", JSON.stringify(value), status);
+}
+
+async function readBody(req) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 64_000) throw new Error("Request too large");
+  }
+  return body;
+}
+
+function createOrder({ caller, text, source }) {
+  const parsed = parseOrder(text, { caller });
+  const order = {
+    id: `SV-${sequence++}`,
+    caller: caller || "Phone caller",
+    text,
+    items: parsed.items,
+    total: parsed.total,
+    status: parsed.ok ? "Awaiting confirmation" : "Needs callback",
+    confirmed: false,
+    pidgin: parsed.pidgin,
+    source,
+    time: parsed.reservation ? `Pickup ${parsed.reservation.pickupTime}` : "Just now",
+    usual: parsed.usual,
+    claims: parsed.claims,
+    bargain: parsed.bargain,
+    reservation: parsed.reservation,
+    pivot: parsed.pivot,
+    stock: parsed.stock,
+    listTotal: parsed.total,
+  };
+  if (parsed.bargain?.accepted) order.total = parsed.bargain.counter;
+  order.receipt = receiptText(order);
+  orders.unshift(order);
+  orders = orders.slice(0, 50);
+  return { order, parsed };
+}
+
+function twiml(inner) {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`;
+}
+
+const HINTS = "jollof, fried rice, white rice, amala, ewedu, swallow, egusi, efo riro, beans, plantain, dodo, zobo, abeg, oya, usual, keep am, yes, no, correct, wait, add, change, cancel";
+function gather(action, prompt, digits = false) {
+  const enhanced = process.env.TWILIO_ENHANCED_SPEECH === "true" ? ' enhanced="true" speechModel="phone_call"' : "";
+  return `<Gather input="speech${digits ? " dtmf" : ""}" action="${action}" method="POST" timeout="6" speechTimeout="auto" maxSpeechTime="20" language="en-NG" hints="${HINTS}" bargeIn="true" actionOnEmptyResult="true" profanityFilter="false"${enhanced}${digits ? ' numDigits="1"' : ""}><Say>${escapeXml(prompt)}</Say></Gather>`;
+}
+function confirmOrder(order, confirmed) {
+  order.confirmed = confirmed === true;
+  if (confirmed === true && order.pivot && !order.pivotApplied) applyPivot(order);
+  if (confirmed === true && order.bargain && !order.bargain.accepted && order.bargain.offer < order.listTotal) order.total = order.bargain.counter;
+  order.status = confirmed === true ? (order.reservation ? "Reserved" : "New") : "Needs callback";
+  order.receipt = receiptText(order);
+  return order;
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, "http://localhost");
+
+    if (url.pathname === "/health") {
+      return sendJson(res, { ok: true, service: "ShopVoice", orders: orders.length });
+    }
+    if (url.pathname === "/api/menu") return sendJson(res, MENU);
+    if (url.pathname === "/api/orders") return sendJson(res, orders);
+    if (url.pathname === "/api/report") return sendJson(res, dailyReport(orders));
+
+    if (url.pathname === "/api/simulate" && req.method === "POST") {
+      const input = JSON.parse((await readBody(req)) || "{}");
+      const text = String(input.text || "").slice(0, 500);
+      const { order, parsed } = createOrder({
+        caller: String(input.caller || "Demo caller").slice(0, 80),
+        text,
+        source: "Simulated call",
+      });
+      return sendJson(res, { order, reply: buildReply(parsed), report: dailyReport(orders) });
+    }
+
+    const confirmMatch = url.pathname.match(/^\/api\/orders\/([^/]+)\/confirm$/);
+    if (confirmMatch && req.method === "POST") {
+      const input = JSON.parse((await readBody(req)) || "{}");
+      const order = orders.find((item) => item.id === decodeURIComponent(confirmMatch[1]));
+      if (!order) return sendJson(res, { error: "Order not found" }, 404);
+      const speech = String(input.text || "").slice(0, 500);
+      const interruption = classifyInterruption(speech);
+      if (interruption.type === "revise") {
+        mergeRevision(order, interruption);
+        order.text = `${order.text} | correction: ${speech}`;
+        order.receipt = receiptText(order);
+        return sendJson(res, { order, reply: revisedReply(order), needsConfirmation: true, report: dailyReport(orders) });
+      }
+      if (interruption.type === "pause") return sendJson(res, { order, reply: repromptReply(1, order.pidgin), needsConfirmation: true });
+      if (interruption.type === "cancel") {
+        order.status = "Cancelled"; order.confirmed = false; order.receipt = receiptText(order);
+        return sendJson(res, { order, reply: confirmationReply(order, false), needsConfirmation: false, report: dailyReport(orders) });
+      }
+      const confirmed = isConfirmation(speech, String(input.digits || ""));
+      if (confirmed === null) {
+        order.confirmAttempts = (order.confirmAttempts || 0) + 1;
+        if (order.confirmAttempts >= 2) confirmOrder(order, false);
+        return sendJson(res, { order, reply: repromptReply(order.confirmAttempts, order.pidgin), needsConfirmation: order.status === "Awaiting confirmation", report: dailyReport(orders) });
+      }
+      confirmOrder(order, confirmed);
+      return sendJson(res, { order, reply: confirmationReply(order, order.confirmed), needsConfirmation: false, report: dailyReport(orders) });
+    }
+
+    const statusMatch = url.pathname.match(/^\/api\/orders\/([^/]+)\/status$/);
+    if (statusMatch && req.method === "POST") {
+      const input = JSON.parse((await readBody(req)) || "{}");
+      const order = orders.find((item) => item.id === decodeURIComponent(statusMatch[1]));
+      if (!order) return sendJson(res, { error: "Order not found" }, 404);
+      if (!STATUSES.includes(input.status)) return sendJson(res, { error: "Unknown status" }, 400);
+      if (input.status === "New" && order.pivot && !order.pivotApplied) applyPivot(order);
+      if (input.status === "New" && order.bargain && !order.bargain.accepted && order.bargain.offer < order.listTotal) order.total = order.bargain.counter;
+      order.status = input.status;
+      if (["New", "Reserved"].includes(input.status)) order.confirmed = true;
+      order.receipt = receiptText(order);
+      return sendJson(res, { order });
+    }
+
+    if (url.pathname === "/twilio/voice") {
+      return send(res, "text/xml", twiml(gather("/twilio/order", "Welcome to Mama T Kitchen. Wetin you wan order today? You fit talk anytime, I dey listen.")));
+    }
+
+    if (url.pathname === "/twilio/order" && req.method === "POST") {
+      const params = new URLSearchParams(await readBody(req));
+      const callSid = params.get("CallSid") || `call-${Date.now()}`;
+      const speech = params.get("SpeechResult") || "";
+      const confidence = Number(params.get("Confidence") || 1);
+      const prior = pendingByCall.get(callSid);
+      const parsedPreview = parseOrder(speech, { caller: params.get("From") || "Phone caller" });
+      if ((!parsedPreview.ok || confidence < 0.35) && !prior?.orderAttempts) {
+        pendingByCall.set(callSid, { orderAttempts: 1 });
+        return send(res, "text/xml", twiml(gather("/twilio/order", "Abeg, I no hear the order clear. Talk am like this: two jollof and one cold zobo.")));
+      }
+      const { order, parsed } = createOrder({
+        caller: params.get("From") || "Phone caller",
+        text: speech,
+        source: "Twilio call",
+      });
+      if (!parsed.ok) {
+        pendingByCall.delete(callSid);
+        return send(res, "text/xml", twiml(`<Say>${escapeXml(repromptReply(2, parsed.pidgin))}</Say>`));
+      }
+      pendingByCall.set(callSid, { orderId: order.id, confirmAttempts: 0 });
+      return send(res, "text/xml", twiml(gather("/twilio/confirm", buildReply(parsed), true)));
+    }
+
+    if (url.pathname === "/twilio/confirm" && req.method === "POST") {
+      const params = new URLSearchParams(await readBody(req));
+      const callSid = params.get("CallSid") || "";
+      const pending = pendingByCall.get(callSid);
+      const order = orders.find((item) => item.id === pending?.orderId);
+      if (!order) {
+        pendingByCall.delete(callSid);
+        return send(res, "text/xml", twiml("<Say>Sorry, I could not find that order. The shop will call you back.</Say>"));
+      }
+      const speech = params.get("SpeechResult") || "";
+      const digits = params.get("Digits") || "";
+      const interruption = digits ? { type: "none" } : classifyInterruption(speech);
+      if (interruption.type === "revise") {
+        mergeRevision(order, interruption);
+        order.text = `${order.text} | correction: ${speech}`;
+        order.receipt = receiptText(order);
+        pending.confirmAttempts = 0;
+        return send(res, "text/xml", twiml(gather("/twilio/confirm", revisedReply(order), true)));
+      }
+      if (interruption.type === "pause") {
+        return send(res, "text/xml", twiml(gather("/twilio/confirm", order.pidgin ? "No wahala, I dey wait. When you ready, talk yes or press 1. You fit correct the order too." : "No problem, I will wait. When ready, say yes or press 1. You can correct the order too.", true)));
+      }
+      if (interruption.type === "cancel") {
+        pendingByCall.delete(callSid);
+        order.status = "Cancelled"; order.confirmed = false; order.receipt = receiptText(order);
+        return send(res, "text/xml", twiml(`<Say>${escapeXml(confirmationReply(order, false))}</Say>`));
+      }
+      const confirmed = isConfirmation(speech, digits);
+      if (confirmed === null) {
+        pending.confirmAttempts = (pending.confirmAttempts || 0) + 1;
+        order.confirmAttempts = pending.confirmAttempts;
+        if (pending.confirmAttempts >= 2) {
+          pendingByCall.delete(callSid);
+          confirmOrder(order, false);
+          return send(res, "text/xml", twiml(`<Say>${escapeXml(repromptReply(2, order.pidgin))}</Say>`));
+        }
+        return send(res, "text/xml", twiml(gather("/twilio/confirm", repromptReply(1, order.pidgin), true)));
+      }
+      pendingByCall.delete(callSid);
+      confirmOrder(order, confirmed);
+      return send(res, "text/xml", twiml(`<Say>${escapeXml(confirmationReply(order, order.confirmed))}</Say>`));
+    }
+
+    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html" };
+    const file = routes[url.pathname] || url.pathname.slice(1);
+    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
+      return send(res, "text/plain", "Not found", 404);
+    }
+    const types = {
+      ".css": "text/css",
+      ".js": "text/javascript",
+      ".svg": "image/svg+xml",
+      ".txt": "text/plain; charset=utf-8",
+    };
+    const type = types[path.extname(file)] || "text/html";
+    return send(res, type, fs.readFileSync(path.join(publicDir, file)));
+  } catch (error) {
+    return sendJson(res, { error: "Something went wrong" }, 500);
+  }
+});
+
+const port = process.env.PORT || 4173;
+server.listen(port, () => console.log(`ShopVoice http://localhost:${port}`));

@@ -1,13 +1,22 @@
 # ShopVoice
 
-ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and orders in English or Nigerian Pidgin. ShopVoice writes the order down, prices it from the menu, reads the total back, and asks the caller to confirm by voice or keypad. Confirmed orders land as tickets on a counter screen: New, Cooking, Ready. Unclear orders, or a caller who says no, become Needs callback so the kitchen never cooks a guessed order.
+ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and orders in English or Nigerian Pidgin. ShopVoice writes the order down, prices it from the menu, reads the total back, and asks the caller to confirm by voice or keypad. The caller can interrupt the readback to pause, cancel, add an item, or correct the order. A correction revises the same slip and asks for a fresh confirmation. Confirmed orders land as tickets on a counter screen: New, Cooking, Ready. Unclear orders, silence after a reprompt, or a caller who says no become Needs callback so the kitchen never cooks a guessed order.
+
+## Pages
+
+- / Home
+- /order Order simulation and confirmation interruption
+- /counter Kitchen counter slips
+- /report Owner daily report
+- /menu Menu prices and demo stock
 
 ## Honest status
 
-- The counter screen shows one seeded demo order, labelled as seeded.
+- The counter screen shows seeded demo orders, labelled as seeded.
 - The Simulate call button runs the same order parser as the Twilio webhook. It is not a live phone call.
 - Receipt text is prepared on each order. It is not sent yet.
 - No live Twilio number is claimed as working yet. The webhook path is ready to point a number at: POST /twilio/voice.
+- Enhanced Twilio speech recognition is off by default and only enabled with TWILIO_ENHANCED_SPEECH=true because it may cost extra.
 - Conversation Relay is the next step for a more natural back and forth.
 
 ## Routes
@@ -15,7 +24,9 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - GET /health
 - GET /api/menu
 - GET /api/orders
+- GET /api/report
 - POST /api/simulate
+- POST /api/orders/:id/confirm
 - POST /api/orders/:id/status
 - POST /twilio/voice
 - POST /twilio/order

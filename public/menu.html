@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu and stock | ShopVoice</title>
+  <meta name="description" content="The exact Mama T menu, prices and demo stock ShopVoice uses to price every call.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body data-page="menu">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu" aria-current="page" class="active">Menu</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu" aria-current="page" class="active">Menu</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <main id="top">
+<section class="pagehero reveal"><p class="proofpill"><span class="dot"></span>MENU TRUTH · REAL PRICES</p><h1>Nine dishes.<br>No invented price.</h1><p class="highlight"><mark>Menu price wins. Every time.</mark></p><p class="sub">Callers can ask for amala, egusi, efo riro, say dodo, bargain, or claim a wrong price. ShopVoice answers from this menu and Mama T floor.</p><span class="pagebadge">Truth grounded</span></section>
+<section class="menu reveal" id="menu" aria-labelledby="menu-title">
+      <p class="eyebrow">THE MENU IT PRICES FROM</p>
+      <h2 id="menu-title">Nine dishes. Real prices. Real stock. No guessing.</h2>
+      <p class="sectionnote">These are the exact Mama T dishes and prices in the order parser. Rice, amala and swallow are the heart of the menu. Callers can say dodo for fried plantain, and the slip still prices it right.</p>
+      <ul class="menulist">
+        <li><span>Jollof rice and chicken</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,500</strong></li>
+        <li><span>Fried rice and chicken</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,500</strong></li>
+        <li><span>White rice and stew</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,000</strong></li>
+        <li><span>Amala and ewedu <em class="stock stock-low">only 3 left</em></span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,000</strong></li>
+        <li><span>Swallow and egusi</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,200</strong></li>
+        <li><span>Swallow and efo riro</span><span class="leader" aria-hidden="true"></span><strong>&#8358;3,200</strong></li>
+        <li><span>Beans porridge <em class="stock stock-out">sold out today</em></span><span class="leader" aria-hidden="true"></span><strong>&#8358;2,000</strong></li>
+        <li><span>Fried plantain (dodo)</span><span class="leader" aria-hidden="true"></span><strong>&#8358;1,200</strong></li>
+        <li><span>Cold zobo</span><span class="leader" aria-hidden="true"></span><strong>&#8358;800</strong></li>
+      </ul>
+    </section>
+<section class="elite reveal" id="elite" aria-labelledby="elite-title">
+      <p class="eyebrow">MAMA T RULES, BUILT IN</p>
+      <h2 id="elite-title">Not a chatbot. A counter hand with rules.</h2>
+      <p class="sectionnote">Five elite behaviours run in the same parser as the Twilio webhook. Tap any demo phrase above and watch the reply and the counter slip change. Demo memory and demo stock are labelled, never dressed as real customer data.</p>
+      <div class="elitegrid">
+        <article class="elitecard card-truth"><small>01 · TRUTH PRICES</small><h3>Wrong price? Corrected with menu truth.</h3><p>“Jollof na 2,000” gets a calm correction: menu price is &#8358;3,500, and that is the price used. No invented discount, no argument.</p></article>
+        <article class="elitecard card-usual"><small>02 · USUAL MEMORY</small><h3>“Na my usual” works for regulars.</h3><p>Seeded demo regular, 6 visits: two jollof and one cold zobo read back for a yes. A caller with no saved usual is never guessed.</p></article>
+        <article class="elitecard card-bargain"><small>03 · BARGAIN FLOOR</small><h3>Bargain, but never below Mama floor.</h3><p>A &#8358;6,000 offer on a &#8358;7,800 order counters at the &#8358;7,100 floor. An offer inside the floor is accepted and the saving is spoken.</p></article>
+        <article class="elitecard card-keep"><small>04 · KEEP AM</small><h3>Reserve it. Pickup time locked.</h3><p>“Keep am for me, I go come by 6pm” becomes a Reserved slip, held till pickup plus 30 minutes grace.</p></article>
+        <article class="elitecard card-pivot"><small>05 · OUT OF STOCK PIVOT</small><h3>Finished? Pivot with permission.</h3><p>Beans porridge is sold out in the demo stock. ShopVoice offers fried plantain instead and waits for yes. No silent swap, ever.</p></article>
+        <article class="elitecard card-report"><small>06 · OWNER REPORT</small><h3>Mama hears her day in one breath.</h3><p>Confirmed money, callbacks, reservations, top item and low stock, spoken plain at close. Live from the counter slips below.</p><a href="/report">Hear today report</a></article>
+      </div>
+    </section>
+  </main>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Simulated calls use the same parser as the Twilio webhook.</span></footer>
+  <script src="/app.js"></script>
+</body>
+</html>

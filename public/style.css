@@ -748,3 +748,32 @@ h1{transform:rotate(-.6deg);text-shadow:4px 4px 0 rgba(255,207,63,.55)}
 .badge-lang{top:18px}
 .badge-live{left:auto;right:178px;top:auto;bottom:-16px}
 @media(max-width:760px){.slipwrap{padding-top:110px}.badge-lang{top:26px}.badge-live{right:150px;bottom:-14px;top:auto}}
+
+/* ===== Multi page sleek system ===== */
+.desknav a.active{color:var(--accent-dark);border-bottom-color:var(--accent)}
+.mobilemenu a.active{color:var(--yellow)}
+.demolink{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(120deg,var(--accent),var(--pink));color:#fff;font-size:18px;font-weight:900;padding:17px 26px;border-radius:999px;text-decoration:none;white-space:nowrap;flex:none;box-shadow:0 10px 24px rgba(228,87,46,.45);animation:demo-ring 2.4s ease-out infinite;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.demolink:hover{transform:translateY(-3px) rotate(-1deg) scale(1.03)}
+.examplelink{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:11px 16px;font-size:14px;font-weight:900;border-radius:999px;text-decoration:none;transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .25s}
+.examplelink:nth-child(odd){transform:rotate(-1.4deg)} .examplelink:nth-child(even){transform:rotate(1.2deg) translateY(2px)}
+.examplelink:nth-child(3n){background:var(--mint)} .examplelink:nth-child(4n){background:#ffe0ec} .examplelink:nth-child(5n){background:var(--sky)}
+.examplelink:hover{transform:rotate(0) translateY(-4px) scale(1.04);background:var(--yellow)}
+.pagehero{position:relative;isolation:isolate;padding:58px 0 54px;max-width:900px}
+.pagehero::before{content:"";position:absolute;z-index:-1;width:420px;height:420px;right:-80px;top:-40px;border-radius:50%;background:radial-gradient(circle,rgba(255,207,63,.6),rgba(255,107,157,.3) 55%,transparent 72%)}
+.pagehero::after{content:"";position:absolute;z-index:-1;width:300px;height:300px;left:-70px;bottom:-30px;border-radius:50%;background:radial-gradient(circle,rgba(14,149,148,.36),rgba(124,92,255,.2) 55%,transparent 72%)}
+.pagebadge{display:inline-block;margin-top:24px;background:var(--ink);color:var(--yellow);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--pink);border-radius:999px;padding:10px 16px;font-weight:900;transform:rotate(-1.6deg)}
+.orderform{margin-top:18px;background:#fff;border:2px solid var(--ink);border-radius:20px 20px 20px 5px;box-shadow:5px 6px 0 var(--ink);padding:16px;transform:rotate(-.5deg)}
+.orderform label{display:block;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-dark);margin-bottom:10px}
+.orderform div{display:flex;gap:10px}
+.orderform input{min-width:0;flex:1;border:2px solid var(--line);border-radius:999px;padding:14px 17px;font:inherit;font-weight:700;color:var(--ink);background:var(--paper)}
+.orderform input:focus{outline:3px solid var(--yellow);border-color:var(--ink)}
+.orderform button{background:linear-gradient(120deg,var(--teal),var(--green));color:#fff;padding:14px 20px;white-space:nowrap}
+.confirmbox{margin-top:16px;background:linear-gradient(150deg,#fff3bf,#ffe066);border:2px solid var(--ink);border-radius:20px 5px 20px 20px;box-shadow:5px 6px 0 var(--ink);padding:18px;transform:rotate(.7deg)}
+.confirmbox strong{font-size:19px}.confirmbox p{margin:6px 0 14px;font-weight:700;color:rgba(28,33,29,.76);line-height:1.5}
+.confirm-actions{display:flex;flex-wrap:wrap;gap:9px}
+.confirm-actions button{border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:12px 16px;background:#fff}
+.confirm-actions button:first-child{background:var(--mint)} .confirm-actions button:nth-child(2){background:#ffe0ec} .confirm-actions button:nth-child(3){background:var(--sky)}
+.confirm-actions button:hover{transform:translateY(-3px) rotate(-1deg)}
+.status[data-status="Cancelled"]{background:#e9ecef;color:#495057}
+@media(max-width:760px){.pagehero{padding:42px 0 44px}.demolink{justify-content:center;width:100%;font-size:17px;padding:16px 20px}.orderform div{flex-direction:column}.orderform button{width:100%}.confirm-actions button{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.demolink,.examplelink,.pagebadge,.orderform,.confirmbox{transform:none;animation:none}}

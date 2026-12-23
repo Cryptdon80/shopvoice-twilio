@@ -49,6 +49,7 @@ function orderCard(order) {
 }
 
 async function load() {
+  if (!document.querySelector("#orders")) { loadReport(); return; }
   const response = await fetch("/api/orders");
   const orders = await response.json();
   document.querySelector("#count").textContent = `${orders.length} orders`;
@@ -61,20 +62,54 @@ async function load() {
   document.querySelector("#orders").innerHTML = orders.map(orderCard).join("");
 }
 
+let pendingOrderId = null;
 async function simulate(text) {
   const reply = document.querySelector("#reply");
+  if (!reply) return;
   reply.textContent = "Listening...";
-  const response = await fetch("/api/simulate", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
-  const result = await response.json();
-  reply.textContent = `ShopVoice: ${result.reply}`;
+  try {
+    const response = await fetch("/api/simulate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (!response.ok) throw new Error("simulate failed");
+    const result = await response.json();
+    pendingOrderId = result.order.status === "Awaiting confirmation" ? result.order.id : null;
+    reply.textContent = `ShopVoice: ${result.reply}`;
+    const box = document.querySelector("#confirmbox");
+    if (box) box.hidden = !pendingOrderId;
+    const input = document.querySelector("#order-text");
+    if (input) input.value = text;
+  } catch {
+    reply.textContent = "ShopVoice could not reach the counter. Try again, or mark this for callback.";
+  }
   await load();
 }
 
-document.querySelector("#demo").addEventListener("click", () => {
+async function confirmSimulated(payload) {
+  const reply = document.querySelector("#reply");
+  if (!pendingOrderId || !reply) return;
+  reply.textContent = "Listening...";
+  try {
+    const response = await fetch(`/api/orders/${encodeURIComponent(pendingOrderId)}/confirm`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error("confirm failed");
+    const result = await response.json();
+    reply.textContent = `ShopVoice: ${result.reply}`;
+    pendingOrderId = result.needsConfirmation ? result.order.id : null;
+    const box = document.querySelector("#confirmbox");
+    if (box) box.hidden = !pendingOrderId;
+  } catch {
+    reply.textContent = "Confirmation did not reach the counter. The kitchen has not acted on it.";
+  }
+  await load();
+}
+
+document.querySelector("#demo")?.addEventListener("click", () => {
   simulate("Abeg, two jollof and one cold zobo");
 });
 
@@ -82,7 +117,21 @@ document.querySelectorAll("[data-phrase]").forEach((button) => {
   button.addEventListener("click", () => simulate(button.dataset.phrase));
 });
 
-document.querySelector("#orders").addEventListener("click", async (event) => {
+document.querySelector("#order-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = document.querySelector("#order-text").value.trim();
+  if (text) simulate(text);
+});
+
+document.querySelectorAll("[data-confirm]").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.confirm === "yes") confirmSimulated({ text: "yes", digits: "1" });
+    if (button.dataset.confirm === "no") confirmSimulated({ text: "no", digits: "2" });
+    if (button.dataset.confirm === "change") confirmSimulated({ text: "Wait, add one zobo" });
+  });
+});
+
+document.querySelector("#orders")?.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-order]");
   if (!button) return;
   button.disabled = true;
@@ -93,6 +142,9 @@ document.querySelector("#orders").addEventListener("click", async (event) => {
   });
   await load();
 });
+
+const phraseFromLink = new URLSearchParams(location.search).get("phrase");
+if (phraseFromLink && document.querySelector("#reply")) simulate(phraseFromLink.slice(0, 500));
 
 const burger = document.querySelector("#burger");
 const mobileMenu = document.querySelector("#mobilemenu");
@@ -124,7 +176,7 @@ window.addEventListener("resize", () => {
 });
 
 load();
-setInterval(load, 5000);
+if (document.querySelector("#orders") || document.querySelector("#report-grid")) setInterval(load, 5000);
 
 /* Live colorful home: typing hero, sticky note carousel, scroll reveal. */
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -134,9 +186,9 @@ function startTyping() {
   if (!el) return;
   const phrases = [
     "“Abeg, two jollof and one cold zobo.”",
-    "“Oya, three suya and two dodo.”",
+    "“Oya, two amala and ewedu and one efo riro.”",
     "“No be two, na three jollof abeg.”",
-    "“One meat pie and one cold zobo.”",
+    "“One swallow and egusi and one cold zobo.”",
   ];
   if (reducedMotion.matches) {
     el.textContent = phrases[0];
@@ -212,8 +264,8 @@ function startNotesCarousel() {
     if (auto) clearInterval(auto);
     auto = null;
   }
-  document.querySelector("#notes-prev").addEventListener("click", () => { stopAuto(); go(index - 1); });
-  document.querySelector("#notes-next").addEventListener("click", () => { stopAuto(); go(index + 1); });
+  document.querySelector("#notes-prev")?.addEventListener("click", () => { stopAuto(); go(index - 1); });
+  document.querySelector("#notes-next")?.addEventListener("click", () => { stopAuto(); go(index + 1); });
   dots.forEach((dot) => dot.addEventListener("click", () => { stopAuto(); go(Number(dot.dataset.note)); }));
   track.addEventListener("pointerdown", stopAuto, { passive: true });
   track.addEventListener("wheel", stopAuto, { passive: true });
@@ -266,6 +318,7 @@ startNotesCarousel();
 startReveal();
 
 async function loadReport() {
+  if (!document.querySelector("#report-spoken")) return;
   try {
     const report = await (await fetch("/api/report")).json();
     document.querySelector("#report-spoken").textContent = "“" + report.spoken + "”";

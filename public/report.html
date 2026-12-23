@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner report | ShopVoice</title>
+  <meta name="description" content="Mama T hears confirmed money, callbacks, reservations, top item and stock in one daily report.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body data-page="report">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report" aria-current="page" class="active">Report</a><a href="/menu">Menu</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report" aria-current="page" class="active">Report</a><a href="/menu">Menu</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <main id="top">
+<section class="pagehero reveal"><p class="proofpill"><span class="dot"></span>OWNER REPORT · CLOSE OF DAY</p><h1>Mama T,<br>na your day be this.</h1><p class="highlight"><mark>Money. Callbacks. Stock. One breath.</mark></p><p class="sub">The report is built from the same counter slips the kitchen worked. Seeded demo day is labelled.</p><span class="pagebadge">Live from counter slips</span></section>
+<section class="report reveal" id="report" aria-labelledby="report-title">
+      <div class="reporthead">
+        <div><p class="eyebrow">OWNER DAILY REPORT</p><h2 id="report-title">Mama T, na your day be this.</h2></div>
+        <span class="reportbadge">Seeded demo day included</span>
+      </div>
+      <p class="reportspoken" id="report-spoken">Loading today report from the counter slips...</p>
+      <div class="reportgrid" id="report-grid"></div>
+    </section>
+<section class="elite reveal" id="elite" aria-labelledby="elite-title">
+      <p class="eyebrow">MAMA T RULES, BUILT IN</p>
+      <h2 id="elite-title">Not a chatbot. A counter hand with rules.</h2>
+      <p class="sectionnote">Five elite behaviours run in the same parser as the Twilio webhook. Tap any demo phrase above and watch the reply and the counter slip change. Demo memory and demo stock are labelled, never dressed as real customer data.</p>
+      <div class="elitegrid">
+        <article class="elitecard card-truth"><small>01 · TRUTH PRICES</small><h3>Wrong price? Corrected with menu truth.</h3><p>“Jollof na 2,000” gets a calm correction: menu price is &#8358;3,500, and that is the price used. No invented discount, no argument.</p></article>
+        <article class="elitecard card-usual"><small>02 · USUAL MEMORY</small><h3>“Na my usual” works for regulars.</h3><p>Seeded demo regular, 6 visits: two jollof and one cold zobo read back for a yes. A caller with no saved usual is never guessed.</p></article>
+        <article class="elitecard card-bargain"><small>03 · BARGAIN FLOOR</small><h3>Bargain, but never below Mama floor.</h3><p>A &#8358;6,000 offer on a &#8358;7,800 order counters at the &#8358;7,100 floor. An offer inside the floor is accepted and the saving is spoken.</p></article>
+        <article class="elitecard card-keep"><small>04 · KEEP AM</small><h3>Reserve it. Pickup time locked.</h3><p>“Keep am for me, I go come by 6pm” becomes a Reserved slip, held till pickup plus 30 minutes grace.</p></article>
+        <article class="elitecard card-pivot"><small>05 · OUT OF STOCK PIVOT</small><h3>Finished? Pivot with permission.</h3><p>Beans porridge is sold out in the demo stock. ShopVoice offers fried plantain instead and waits for yes. No silent swap, ever.</p></article>
+        <article class="elitecard card-report"><small>06 · OWNER REPORT</small><h3>Mama hears her day in one breath.</h3><p>Confirmed money, callbacks, reservations, top item and low stock, spoken plain at close. Live from the counter slips below.</p><a href="/report">Hear today report</a></article>
+      </div>
+    </section>
+  </main>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Simulated calls use the same parser as the Twilio webhook.</span></footer>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+export const MENU = [
+  { id: "jollof", name: "Jollof rice and chicken", price: 3500, floor: 3200, stock: 12, substitute: "friedrice", aliases: ["jollof rice and chicken", "jollof rice", "jollof"] },
+  { id: "friedrice", name: "Fried rice and chicken", price: 3500, floor: 3200, stock: 10, substitute: "jollof", aliases: ["fried rice and chicken", "fried rice"] },
+  { id: "whiterice", name: "White rice and stew", price: 3000, floor: 2700, stock: 9, substitute: "jollof", aliases: ["white rice and stew", "rice and stew", "white rice"] },
+  { id: "amala", name: "Amala and ewedu", price: 3000, floor: 2700, stock: 3, substitute: "efo", aliases: ["amala and ewedu", "amala ewedu", "amala"] },
+  { id: "egusi", name: "Swallow and egusi", price: 3200, floor: 2900, stock: 8, substitute: "efo", aliases: ["swallow and egusi", "egusi soup", "egusi"] },
+  { id: "efo", name: "Swallow and efo riro", price: 3200, floor: 2900, stock: 7, substitute: "egusi", aliases: ["swallow and efo riro", "efo riro", "efo"] },
+  { id: "beans", name: "Beans porridge", price: 2000, floor: 1800, stock: 0, substitute: "plantain", aliases: ["beans porridge", "beans"] },
+  { id: "plantain", name: "Fried plantain", price: 1200, floor: 1000, stock: 8, substitute: "zobo", aliases: ["fried plantain", "plantain", "dodo"] },
+  { id: "zobo", name: "Cold zobo", price: 800, floor: 700, stock: 15, substitute: "plantain", aliases: ["cold zobo", "zobo"] },
+];
+
+export const menuItem = (id) => MENU.find((item) => item.id === id);
+export const money = (value) => Number(value || 0).toLocaleString("en-NG");
+
+// Seeded demo memory only. A real caller with no saved usual is never guessed.
+export const USUALS = {
+  "demo caller": { label: "Demo regular", visits: 6, items: [{ id: "jollof", qty: 2 }, { id: "zobo", qty: 1 }] },
+  "+234 803 \u2022\u2022\u2022 2214": { label: "Seeded demo regular", visits: 6, items: [{ id: "jollof", qty: 2 }, { id: "zobo", qty: 1 }] },
+};
+
+export function usualOrder(caller = "") {
+  const saved = USUALS[String(caller || "").trim().toLowerCase()] || USUALS[String(caller || "").trim()];
+  if (!saved) return null;
+  const items = saved.items.map(({ id, qty }) => {
+    const item = menuItem(id);
+    return { id, name: item.name, qty, price: item.price, total: qty * item.price };
+  });
+  return { ...saved, items, total: items.reduce((sum, item) => sum + item.total, 0) };
+}
+
+function amountsIn(text) {
+  const raw = String(text || "").toLowerCase().replace(/(\d),(\d)/g, "$1$2");
+  const found = [];
+  for (const match of raw.matchAll(/(\d+(?:\.\d+)?)\s*(k|thousand)?\b/g)) {
+    let value = Number(match[1]);
+    if (match[2]) value *= 1000;
+    if (value >= 500) found.push({ value: Math.round(value), index: match.index });
+  }
+  return found;
+}
+
+export function parseOffer(text = "") {
+  const cleaned = clean(text);
+  if (!/\b(pay|offer|give you|last price|reduce|bargain|discount|comot something|make am)\b/.test(cleaned)) return null;
+  const amounts = amountsIn(text);
+  return amounts.length ? amounts[amounts.length - 1].value : null;
+}
+
+export function priceClaims(text = "") {
+  const cleaned = clean(text);
+  if (parseOffer(text)) return [];
+  const amounts = amountsIn(text);
+  if (!amounts.length) return [];
+  const claims = [];
+  for (const item of MENU) {
+    const alias = item.aliases.find((name) => cleaned.includes(name));
+    if (!alias) continue;
+    const near = amounts.find((amount) => amount.value !== item.price);
+    if (near && /\b(hear|na|is|suppose|sell|sold|price|why|no be)\b/.test(cleaned)) {
+      claims.push({ id: item.id, name: item.name, claimed: near.value, menuPrice: item.price });
+    }
+  }
+  return claims;
+}
+
+export function floorTotal(items = []) {
+  return items.reduce((sum, item) => sum + (menuItem(item.id)?.floor ?? item.price) * item.qty, 0);
+}
+
+export function bargain(items = [], offer = null) {
+  const listTotal = items.reduce((sum, item) => sum + item.total, 0);
+  const floor = floorTotal(items);
+  if (!offer || !items.length) return null;
+  if (offer >= listTotal) return { offer, listTotal, floor, accepted: false, counter: listTotal, note: "Offer covers the menu total. No discount needed." };
+  if (offer >= floor) return { offer, listTotal, floor, accepted: true, counter: offer, savings: listTotal - offer, note: "Inside Mama T floor. Accepted." };
+  return { offer, listTotal, floor, accepted: false, counter: floor, savings: listTotal - floor, note: "Below Mama T floor. Counter at the floor, never below." };
+}
+
+export function parseReservation(text = "") {
+  const cleaned = clean(text);
+  if (!/\b(keep am|keep for me|reserve|reservation|hold am|hold for me)\b/.test(cleaned)) return null;
+  const time = cleaned.match(/\b(?:by|at|till|until|reach)?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/) || cleaned.match(/\b(?:by|at|till|until)\s*(\d{1,2})\b/);
+  let pickupTime = "today";
+  if (time) {
+    const hour = time[1];
+    const minute = time[2] && time[2].length === 2 ? `:${time[2]}` : "";
+    const suffix = time[3] || (Number(hour) >= 1 && Number(hour) <= 11 ? "pm" : "");
+    pickupTime = `${hour}${minute}${suffix}`;
+  }
+  return { pickupTime, holdNote: "Kitchen holds it till pickup time, then 30 minutes grace before release." };
+}
+
+export function stockCheck(items = []) {
+  const out = [];
+  const low = [];
+  for (const item of items) {
+    const menu = menuItem(item.id);
+    if (!menu) continue;
+    if (menu.stock <= 0 || item.qty > menu.stock) out.push({ ...item, stock: menu.stock });
+    else if (menu.stock <= 3) low.push({ ...item, stock: menu.stock });
+  }
+  return { out, low };
+}
+
+export function pivotProposal(items = []) {
+  const { out } = stockCheck(items);
+  if (!out.length) return null;
+  const first = out[0];
+  const sub = menuItem(menuItem(first.id).substitute);
+  if (!sub || sub.stock <= 0) return { out: first, substitute: null };
+  return {
+    out: first,
+    substitute: { id: sub.id, name: sub.name, qty: first.qty, price: sub.price, total: sub.price * first.qty },
+    priceDifference: sub.price * first.qty - first.total,
+  };
+}
+
+export function applyPivot(order) {
+  if (!order?.pivot?.substitute) return order;
+  const outId = order.pivot.out.id;
+  order.items = order.items.flatMap((item) => item.id === outId ? [order.pivot.substitute] : [item]);
+  order.total = order.items.reduce((sum, item) => sum + item.total, 0);
+  order.pivotApplied = true;
+  return order;
+}
+
+export function dailyReport(orders = []) {
+  const confirmed = orders.filter((order) => ["New", "Cooking", "Ready"].includes(order.status));
+  const callbacks = orders.filter((order) => order.status === "Needs callback");
+  const reserved = orders.filter((order) => order.status === "Reserved");
+  const awaiting = orders.filter((order) => order.status === "Awaiting confirmation");
+  const revenue = confirmed.reduce((sum, order) => sum + order.total, 0);
+  const reservedValue = reserved.reduce((sum, order) => sum + order.total, 0);
+  const counts = new Map();
+  for (const order of [...confirmed, ...reserved]) {
+    for (const item of order.items || []) counts.set(item.name, (counts.get(item.name) || 0) + item.qty);
+  }
+  const topItem = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+  const outStock = MENU.filter((item) => item.stock <= 0).map((item) => item.name);
+  const lowStock = MENU.filter((item) => item.stock > 0 && item.stock <= 3).map((item) => ({ name: item.name, stock: item.stock }));
+  const spoken = `Mama T, today ShopVoice catch ${confirmed.length} confirmed order${confirmed.length === 1 ? "" : "s"} worth ${money(revenue)} naira. ${callbacks.length} need callback. ${reserved.length} keep am reservation dey wait, worth ${money(reservedValue)} naira.${topItem ? ` Na ${topItem[0]} move pass, ${topItem[1]} portion${topItem[1] === 1 ? "" : "s"}.` : ""}${outStock.length ? ` ${outStock.join(", ")} don finish.` : ""}${lowStock.length ? ` ${lowStock.map((item) => `${item.name} remain ${item.stock}`).join(", ")}.` : ""}`;
+  return { confirmed: confirmed.length, revenue, callbacks: callbacks.length, reserved: reserved.length, reservedValue, awaiting: awaiting.length, topItem: topItem ? { name: topItem[0], qty: topItem[1] } : null, outStock, lowStock, spoken };
+}
+
+
+const NUMBERS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5,
+  six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  wan: 1, tu: 2, tri: 3, a: 1, an: 1,
+};
+const NUMBER_WORDS = Object.keys(NUMBERS).join("|");
+
+function clean(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function quantityBefore(text, index) {
+  const before = text.slice(Math.max(0, index - 42), index);
+  const correction = before.match(
+    new RegExp(`(?:na|make am|make it)\\s+(\\d+|${NUMBER_WORDS})\\s*(?:plates?|portions?|packs?|bottles?|pieces?)?\\s*(?:of\\s*)?$`)
+  );
+  if (correction) return NUMBERS[correction[1]] || Number(correction[1]);
+
+  const match = before.match(
+    new RegExp(`(\\d+|${NUMBER_WORDS})\\s*(?:plates?|portions?|packs?|bottles?|pieces?)?\\s*(?:of\\s*)?$`)
+  );
+  if (!match) return 1;
+  return NUMBERS[match[1]] || Number(match[1]);
+}
+
+export function parseOrder(text = "", options = {}) {
+  const cleaned = clean(text);
+  const byId = new Map();
+
+  for (const item of MENU) {
+    for (const alias of item.aliases) {
+      let from = 0;
+      let found = false;
+      while (true) {
+        const index = cleaned.indexOf(alias, from);
+        if (index < 0) break;
+        const after = cleaned.slice(index + alias.length, index + alias.length + 24);
+        if (/^\s*(na|is)\s+\d/.test(after)) { from = index + alias.length; continue; }
+        found = true;
+        const qty = quantityBefore(cleaned, index);
+        const current = byId.get(item.id);
+        if (current) {
+          current.qty += qty;
+          current.total = current.qty * current.price;
+        } else {
+          byId.set(item.id, { id: item.id, name: item.name, qty, price: item.price, total: qty * item.price });
+        }
+        from = index + alias.length;
+      }
+      if (found) break;
+    }
+  }
+
+  let items = [...byId.values()];
+  const wantsUsual = /\b(my usual|the usual|usual abeg|as usual)\b/.test(cleaned);
+  const usual = wantsUsual ? usualOrder(options.caller || "Demo caller") : null;
+  if (!items.length && usual) items = usual.items;
+  const offer = parseOffer(text);
+  return {
+    items,
+    total: items.reduce((sum, item) => sum + item.total, 0),
+    pidgin: /\b(abeg|wetin|dey|wan|oya|na|no wahala)\b/.test(cleaned),
+    ok: items.length > 0,
+    wantsUsual,
+    usual: usual ? { label: usual.label, visits: usual.visits } : null,
+    offer,
+    bargain: bargain(items, offer),
+    claims: priceClaims(text),
+    reservation: parseReservation(text),
+    stock: stockCheck(items),
+    pivot: pivotProposal(items),
+  };
+}
+
+export function buildReply(parsed) {
+  if (!parsed.ok) {
+    if (parsed.wantsUsual && !parsed.usual) return "I no get your usual saved yet, so I no go guess am. Talk the order full, or I go mark am for callback.";
+    return spokenSummary(parsed);
+  }
+  const parts = [];
+  for (const claim of parsed.claims || []) {
+    parts.push(`Make I clear am with truth: ${claim.name} na ${money(claim.menuPrice)} naira for menu, no be ${money(claim.claimed)} naira. Na menu price I dey use.`);
+  }
+  if (parsed.pivot?.substitute) {
+    const { out, substitute } = parsed.pivot;
+    parts.push(`${out.name} don finish for today. I no go just swap am without your yes. ${substitute.name} dey, ${money(substitute.price)} naira each. If you wan ${substitute.qty} ${substitute.name} instead, talk yes or press 1. If no, talk no or press 2 and shop go call you back.`);
+    return parts.join(" ");
+  }
+  if (parsed.usual) parts.push(`Welcome back. Your usual from ${parsed.usual.visits} demo visits na this one.`);
+  if (parsed.bargain) {
+    const deal = parsed.bargain;
+    if (deal.accepted) parts.push(`Mama T fit do am for ${money(deal.counter)} naira. You save ${money(deal.savings)} naira, and e still dey inside her floor.`);
+    else if (deal.offer < deal.listTotal) parts.push(`I hear your ${money(deal.offer)} naira offer. Mama T floor for this order na ${money(deal.counter)} naira. I no fit go below that one.`);
+  }
+  if (parsed.reservation) {
+    const total = parsed.bargain?.accepted ? parsed.bargain.counter : parsed.bargain && parsed.bargain.offer < parsed.total ? parsed.bargain.counter : parsed.total;
+    const list = parsed.items.map((item) => `${item.qty} ${item.name}`).join(", ");
+    parts.push(`Keep am locked: ${list}, pickup ${parsed.reservation.pickupTime}. Total na ${money(total)} naira. Kitchen go hold am till then, plus 30 minutes grace. Talk yes or press 1 make I reserve am.`);
+    return parts.join(" ");
+  }
+  if (parsed.bargain && parsed.bargain.offer < parsed.total) {
+    parts.push("Talk yes or press 1 if that price work. Talk no or press 2 for callback.");
+    return parts.join(" ");
+  }
+  parts.push(spokenSummary(parsed));
+  return parts.join(" ");
+}
+
+export function spokenSummary(order) {
+  if (!order.ok) return "I no hear the order clear. Abeg talk am again, like two jollof and one cold zobo.";
+  const list = order.items.map((item) => `${item.qty} ${item.name}`).join(", ");
+  if (order.pidgin) {
+    return `No wahala. I don write am: ${list}. Total na ${order.total.toLocaleString("en-NG")} naira. Na correct? Talk yes, or press 1. If e no correct, talk no or press 2.`;
+  }
+  return `Got it: ${list}. Total is ${order.total.toLocaleString("en-NG")} naira. Is that correct? Say yes or press 1. If not, say no or press 2.`;
+}
+
+export function confirmationReply(order, confirmed) {
+  if (!confirmed) {
+    return order.pidgin
+      ? "No wahala. I don mark am for callback so shop go call you back. Thank you."
+      : "No problem. I have marked it for a callback from the shop. Thank you.";
+  }
+  return order.pidgin
+    ? "Correct. Kitchen don see your order. Shop go confirm pickup time now. Thank you."
+    : "Confirmed. The kitchen can see your order now. The shop will confirm pickup time. Thank you.";
+}
+
+export function isConfirmation(text = "", digits = "") {
+  if (digits === "1") return true;
+  if (digits === "2") return false;
+  const cleaned = clean(text);
+  if (/\b(no|not correct|wrong|change|cancel)\b/.test(cleaned)) return false;
+  if (/\b(yes|correct|na correct|confirm|okay|ok)\b/.test(cleaned)) return true;
+  return null;
+}
+
+export function receiptText(order) {
+  if (!order.items?.length) return "ShopVoice could not read this order. The shop will call back.";
+  const lines = order.items.map((item) => `${item.qty} x ${item.name}: ₦${item.total.toLocaleString("en-NG")}`);
+  const notes = [];
+  if (order.usual) notes.push(`Usual memory: ${order.usual.label}, ${order.usual.visits} demo visits`);
+  if (order.reservation) notes.push(`Keep am reservation: pickup ${order.reservation.pickupTime}`);
+  if (order.bargain) notes.push(`Bargain: offer ₦${money(order.bargain.offer)}, floor ₦${money(order.bargain.floor)}, agreed ₦${money(order.total)}`);
+  if (order.pivot && !order.pivotApplied) notes.push(`Out of stock pivot waiting for yes: ${order.pivot.out.name} to ${order.pivot.substitute?.name || "callback"}`);
+  if (order.pivotApplied) notes.push("Pivot accepted by caller. No silent swap.");
+  return [`Mama T Kitchen order ${order.id}`, ...lines, ...notes, `Total: ₦${order.total.toLocaleString("en-NG")}`].join("\n");
+}
+
+export function classifyInterruption(text = "") {
+  const cleaned = clean(text);
+  if (!cleaned) return { type: "silence" };
+  if (/\b(cancel|forget it|no order|leave it|no wahala cancel)\b/.test(cleaned)) return { type: "cancel" };
+  if (/^(wait|hold on|one minute|abeg wait|pause)\b/.test(cleaned) && !parseOrder(text).ok) return { type: "pause" };
+  const parsed = parseOrder(text);
+  const correctionCue = /\b(wait|actually|change|correct|add|remove|comot|instead|no be|make am|make it|plus|extra)\b/.test(cleaned);
+  if (parsed.ok && (correctionCue || isConfirmation(text) === null)) {
+    return { type: "revise", parsed, additive: /\b(add|plus|extra)\b/.test(cleaned) && !/\b(no be|instead|change|correct)\b/.test(cleaned) };
+  }
+  return { type: "none", parsed };
+}
+
+export function mergeRevision(order, interruption) {
+  if (!interruption?.parsed?.ok) return order;
+  const parsed = interruption.parsed;
+  let items = parsed.items.map((item) => ({ ...item }));
+  if (interruption.additive) {
+    const byId = new Map((order.items || []).map((item) => [item.id, { ...item }]));
+    for (const item of items) {
+      const current = byId.get(item.id);
+      if (current) { current.qty += item.qty; current.total = current.qty * current.price; }
+      else byId.set(item.id, item);
+    }
+    items = [...byId.values()];
+  }
+  order.items = items;
+  order.total = items.reduce((sum, item) => sum + item.total, 0);
+  order.listTotal = order.total;
+  order.pidgin = Boolean(order.pidgin || parsed.pidgin);
+  order.usual = parsed.usual || order.usual;
+  order.claims = parsed.claims;
+  order.bargain = bargain(items, parsed.offer);
+  if (order.bargain?.accepted) order.total = order.bargain.counter;
+  order.reservation = parsed.reservation || order.reservation;
+  order.pivot = pivotProposal(items);
+  order.pivotApplied = false;
+  order.stock = stockCheck(items);
+  order.status = "Awaiting confirmation";
+  order.confirmed = false;
+  order.revisions = (order.revisions || 0) + 1;
+  return order;
+}
+
+export function revisedReply(order) {
+  const parsed = { ...order, ok: order.items.length > 0 };
+  const prefix = order.pidgin ? "I don change am. " : "Changed. ";
+  return prefix + buildReply(parsed);
+}
+
+export function repromptReply(attempt = 1, pidgin = true) {
+  if (attempt >= 2) return pidgin
+    ? "I still no hear am clear, so I go mark am for callback. Shop go call you back. Thank you."
+    : "I still cannot hear that clearly, so I will mark it for a callback. The shop will call you back. Thank you.";
+  return pidgin
+    ? "Abeg, I no catch that one. Talk yes or press 1 to confirm. Talk no or press 2 for callback. You fit still correct the order."
+    : "Sorry, I did not catch that. Say yes or press 1 to confirm. Say no or press 2 for a callback. You can also correct the order.";
+}
