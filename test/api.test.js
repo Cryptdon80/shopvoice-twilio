@@ -15,8 +15,12 @@ test("CORS allows ShopVoice Vercel production, previews and localhost only", () 
   assert.equal(isAllowedOrigin("https://shopvoice-twilio.vercel.app.evil.com"), false);
   assert.equal(isAllowedOrigin(""), false);
   assert.equal(isAllowedOrigin("https://shop.example.com", "https://shop.example.com"), true);
-  assert.equal(corsHeaders("https://shopvoice-twilio.vercel.app")["access-control-allow-origin"],
-    "https://shopvoice-twilio.vercel.app");
+  const headers = corsHeaders("https://shopvoice-twilio.vercel.app");
+  assert.equal(headers["access-control-allow-origin"], "https://shopvoice-twilio.vercel.app");
+  assert.equal(headers["access-control-allow-credentials"], "true");
+  assert.match(headers["access-control-allow-headers"], /authorization/);
+  assert.match(headers["access-control-allow-headers"], /content-type/);
+  assert.match(headers.vary, /Access-Control-Request-Headers/);
   assert.deepEqual(corsHeaders("https://evil.example.com"), {});
 });
 
@@ -32,6 +36,7 @@ test("browser code points at Fly, never bare same origin API, with demo fallback
   const app = read("public/app.js");
   assert.match(app, /https:\/\/shopvoice-twilio\.fly\.dev/);
   assert.match(app, /window\.ShopVoiceApi/);
+  assert.match(app, /credentials: "include"/);
   assert.match(app, /demo fallback, live counter unreachable/);
   assert.match(app, /function demoSimulate/);
   assert.doesNotMatch(app, /await fetch\("\/api/);
@@ -58,7 +63,9 @@ test("Fly API answers Vercel preflight and cross origin order simulate", async (
   });
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get("access-control-allow-origin"), origin);
+  assert.equal(preflight.headers.get("access-control-allow-credentials"), "true");
   assert.match(preflight.headers.get("access-control-allow-methods"), /POST/);
+  assert.match(preflight.headers.get("access-control-allow-headers"), /content-type/);
 
   const blocked = await fetch(`${base}/api/simulate`, {
     method: "OPTIONS",
@@ -66,6 +73,7 @@ test("Fly API answers Vercel preflight and cross origin order simulate", async (
   });
   assert.equal(blocked.status, 403);
   assert.equal(blocked.headers.get("access-control-allow-origin"), null);
+  assert.equal(blocked.headers.get("access-control-allow-credentials"), null);
 
   const simulated = await fetch(`${base}/api/simulate`, {
     method: "POST",
@@ -74,9 +82,56 @@ test("Fly API answers Vercel preflight and cross origin order simulate", async (
   });
   assert.equal(simulated.status, 200);
   assert.equal(simulated.headers.get("access-control-allow-origin"), origin);
+  assert.equal(simulated.headers.get("access-control-allow-credentials"), "true");
   const result = await simulated.json();
   assert.equal(result.order.total, 7800);
   assert.equal(result.order.status, "Awaiting confirmation");
+
+  // Regression: confirming from Vercel is a credentialed cross-origin POST
+  // to Fly, so its preflight and actual response need the same exact-origin
+  // credential headers as simulate.
+  const confirmPath = `/api/orders/${encodeURIComponent(result.order.id)}/confirm`;
+  const confirmPreflight = await fetch(`${base}${confirmPath}`, {
+    method: "OPTIONS",
+    headers: {
+      origin,
+      "access-control-request-method": "POST",
+      "access-control-request-headers": "authorization, content-type",
+    },
+  });
+  assert.equal(confirmPreflight.status, 204);
+  assert.equal(confirmPreflight.headers.get("access-control-allow-origin"), origin);
+  assert.equal(confirmPreflight.headers.get("access-control-allow-credentials"), "true");
+  assert.match(confirmPreflight.headers.get("access-control-allow-methods"), /POST/);
+  assert.match(confirmPreflight.headers.get("access-control-allow-headers"), /authorization/);
+  assert.match(confirmPreflight.headers.get("access-control-allow-headers"), /content-type/);
+
+  const blockedConfirm = await fetch(`${base}${confirmPath}`, {
+    method: "OPTIONS",
+    headers: {
+      origin: "https://evil.example.com",
+      "access-control-request-method": "POST",
+      "access-control-request-headers": "content-type",
+    },
+  });
+  assert.equal(blockedConfirm.status, 403);
+  assert.equal(blockedConfirm.headers.get("access-control-allow-origin"), null);
+  assert.equal(blockedConfirm.headers.get("access-control-allow-credentials"), null);
+
+  const confirmed = await fetch(`${base}${confirmPath}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ text: "yes", digits: "1" }),
+  });
+  assert.equal(confirmed.status, 200);
+  assert.equal(confirmed.headers.get("access-control-allow-origin"), origin);
+  assert.equal(confirmed.headers.get("access-control-allow-credentials"), "true");
+  const confirmedResult = await confirmed.json();
+  assert.equal(confirmedResult.order.id, result.order.id);
+  assert.equal(confirmedResult.order.status, "New");
+  assert.equal(confirmedResult.order.confirmed, true);
+  assert.equal(confirmedResult.needsConfirmation, false);
 
   const health = await fetch(`${base}/health`, { headers: { origin } });
   assert.equal(health.headers.get("access-control-allow-origin"), origin);

@@ -61,7 +61,7 @@ Render, using the included `render.yaml`:
 
 Any other host: set the start command to `npm start` (a `Procfile` with `web: npm start` is included) and let the host set `PORT`.
 
-Current split deploy: Vercel serves the pages at `https://shopvoice-twilio.vercel.app`, Fly runs this Node API at `https://shopvoice-twilio.fly.dev`. Browser code on Vercel calls the Fly API directly, Fly allows ShopVoice Vercel origins (production and previews) through CORS, and `vercel.json` also rewrites `/api/*`, `/health` and `/twilio/*` to Fly as a backup path. If Fly cannot be reached, the order, counter and report pages switch to a clearly labelled demo fallback in the browser. Demo fallback orders are sample slips only and are not sent to a real kitchen. Extra browser origins can be allowed with `CORS_ORIGINS` on the API host.
+Current split deploy: Vercel serves the pages at `https://shopvoice-twilio.vercel.app`, Fly runs this Node API at `https://shopvoice-twilio.fly.dev`. Browser code on Vercel calls the Fly API directly with `credentials: "include"`, Fly answers credentialed CORS preflights for ShopVoice Vercel origins only (production and previews, exact origin plus `Access-Control-Allow-Credentials: true`, including order confirm), and `vercel.json` also rewrites `/api/*`, `/health` and `/twilio/*` to Fly as a backup path. If Fly cannot be reached, the order, counter and report pages switch to a clearly labelled demo fallback in the browser. Demo fallback orders are sample slips only and are not sent to a real kitchen. Extra browser origins can be allowed with `CORS_ORIGINS` on the API host.
 
 ## Twilio setup
 

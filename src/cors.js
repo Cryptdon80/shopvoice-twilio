@@ -14,10 +14,13 @@ export function isAllowedOrigin(origin, extra = process.env.CORS_ORIGINS || "") 
 export function corsHeaders(origin, extra) {
   if (!isAllowedOrigin(origin, extra)) return {};
   return {
+    // Credentialed browser requests require an exact allowed origin, never
+    // "*", plus allow-credentials on both preflight and actual responses.
     "access-control-allow-origin": origin,
+    "access-control-allow-credentials": "true",
     "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "content-type",
+    "access-control-allow-headers": "authorization, content-type",
     "access-control-max-age": "86400",
-    vary: "Origin",
+    vary: "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
   };
 }

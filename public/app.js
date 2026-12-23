@@ -15,7 +15,11 @@ async function apiFetch(path, options = {}, timeoutMs = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(apiBase() + path, { ...options, signal: controller.signal });
+    return await fetch(apiBase() + path, {
+      credentials: "include",
+      ...options,
+      signal: controller.signal,
+    });
   } finally {
     clearTimeout(timer);
   }
