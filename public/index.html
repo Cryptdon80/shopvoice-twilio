@@ -12,10 +12,10 @@
 <body data-page="home">
   <header class="topbar">
     <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
-    <nav class="desknav" aria-label="Main"><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu">Menu</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <nav class="desknav" aria-label="Main"><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
     <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
-  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu">Menu</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" hidden><a href="/" aria-current="page" class="active">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/signin">Sign in</a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
   <main id="top">
 <section class="hero" id="demo-section">
       <div class="herocopy">
@@ -55,7 +55,7 @@
         </ul>
         <div class="herocounters" aria-label="Demo numbers">
           <div class="hcount hc-yellow"><strong><span data-count="7800" data-prefix="&#8358;">&#8358;0</span></strong><span>demo order read back</span></div>
-          <div class="hcount hc-mint"><strong><span data-count="22">0</span>/22</strong><span>elite tests passing</span></div>
+          <div class="hcount hc-mint"><strong><span data-count="34">0</span>/34</strong><span>elite tests passing</span></div>
           <div class="hcount hc-pink"><strong><span data-count="9">0</span></strong><span>menu items, real prices</span></div>
         </div>
       </div>
@@ -137,7 +137,7 @@
 <section class="elite reveal" id="elite" aria-labelledby="elite-title">
       <p class="eyebrow">MAMA T RULES, BUILT IN</p>
       <h2 id="elite-title">Not a chatbot. A counter hand with rules.</h2>
-      <p class="sectionnote">Five elite behaviours run in the same parser as the Twilio webhook. Tap any demo phrase above and watch the reply and the counter slip change. Demo memory and demo stock are labelled, never dressed as real customer data.</p>
+      <p class="sectionnote">Six elite behaviours run in the same parser as the Twilio webhook. Tap any demo phrase above and watch the reply and the counter slip change. Demo memory and demo stock are labelled, never dressed as real customer data.</p>
       <div class="elitegrid">
         <article class="elitecard card-truth"><small>01 · TRUTH PRICES</small><h3>Wrong price? Corrected with menu truth.</h3><p>“Jollof na 2,000” gets a calm correction: menu price is &#8358;3,500, and that is the price used. No invented discount, no argument.</p></article>
         <article class="elitecard card-usual"><small>02 · USUAL MEMORY</small><h3>“Na my usual” works for regulars.</h3><p>Seeded demo regular, 6 visits: two jollof and one cold zobo read back for a yes. A caller with no saved usual is never guessed.</p></article>

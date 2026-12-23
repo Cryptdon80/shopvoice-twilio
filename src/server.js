@@ -1,7 +1,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   MENU,
   applyPivot,
@@ -17,6 +17,16 @@ import {
   revisedReply,
   spokenSummary,
 } from "./orders.js";
+import {
+  CHANNEL_LABELS,
+  createChallenge,
+  demoSession,
+  fallbackChannel,
+  maskPhone,
+  phoneSession,
+  verifyChallenge,
+} from "./auth.js";
+import { corsHeaders } from "./cors.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, "../public");
@@ -54,6 +64,32 @@ let orders = [
   },
 ];
 const pendingByCall = new Map();
+const authChallenges = new Map();
+
+// Code delivery. Twilio Verify sends the same code by WhatsApp, SMS, or
+// voice call when TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and
+// TWILIO_VERIFY_SERVICE_SID are set. Without them nothing is claimed sent:
+// AUTH_DEMO_MODE=true shows the code on screen for local testing only.
+async function deliverCode({ phone, channel, code }) {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const service = process.env.TWILIO_VERIFY_SERVICE_SID;
+  if (sid && token && service) {
+    const body = new URLSearchParams({ To: phone, Channel: channel, CustomCode: code });
+    const response = await fetch(`https://verify.twilio.com/v2/Services/${service}/Verifications`, {
+      method: "POST",
+      headers: {
+        authorization: `Basic ${Buffer.from(`${sid}:${token}`).toString("base64")}`,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body,
+    });
+    if (!response.ok) throw new Error("Code delivery failed");
+    return "twilio";
+  }
+  if (process.env.AUTH_DEMO_MODE === "true") return "demo";
+  return null;
+}
 
 function escapeXml(value) {
   return String(value).replace(/[<>&'"]/g, (char) => ({
@@ -62,7 +98,7 @@ function escapeXml(value) {
 }
 
 function send(res, type, body, status = 200) {
-  res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
+  res.writeHead(status, { "content-type": type, "cache-control": "no-store", ...(res.corsHeaders || {}) });
   res.end(body);
 }
 
@@ -125,9 +161,18 @@ function confirmOrder(order, confirmed) {
   return order;
 }
 
-const server = http.createServer(async (req, res) => {
+export const server = http.createServer(async (req, res) => {
+  // Vercel pages call this Fly API cross origin, so answer preflights and
+  // tag every response for allowed ShopVoice origins only.
+  res.corsHeaders = corsHeaders(req.headers.origin);
   try {
     const url = new URL(req.url, "http://localhost");
+
+    if (req.method === "OPTIONS" && (url.pathname.startsWith("/api/") || url.pathname === "/health")) {
+      if (!res.corsHeaders["access-control-allow-origin"]) return send(res, "text/plain", "Origin not allowed", 403);
+      res.writeHead(204, { "cache-control": "no-store", ...res.corsHeaders });
+      return res.end();
+    }
 
     if (url.pathname === "/health") {
       return sendJson(res, { ok: true, service: "ShopVoice", orders: orders.length });
@@ -135,6 +180,68 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/menu") return sendJson(res, MENU);
     if (url.pathname === "/api/orders") return sendJson(res, orders);
     if (url.pathname === "/api/report") return sendJson(res, dailyReport(orders));
+
+    if (url.pathname === "/api/auth/methods") {
+      return sendJson(res, {
+        primary: "whatsapp",
+        channels: Object.keys(CHANNEL_LABELS),
+        google: Boolean(process.env.GOOGLE_CLIENT_ID),
+        demoShop: true,
+      });
+    }
+    if (url.pathname === "/api/auth/demo" && req.method === "POST") {
+      return sendJson(res, { ok: true, session: demoSession() });
+    }
+    if (url.pathname === "/api/auth/google") {
+      const clientId = process.env.GOOGLE_CLIENT_ID;
+      if (!clientId) return sendJson(res, { ok: false, error: "Google sign in is optional and not switched on for this shop yet. Use a WhatsApp code, or try the demo shop." }, 501);
+      const redirect = process.env.GOOGLE_REDIRECT_URI || `${url.origin}/api/auth/google/callback`;
+      const target = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirect)}&response_type=code&scope=${encodeURIComponent("openid email profile")}`;
+      res.writeHead(302, { location: target });
+      return res.end();
+    }
+    if (url.pathname === "/api/auth/start" && req.method === "POST") {
+      const input = JSON.parse((await readBody(req)) || "{}");
+      const made = createChallenge({ phone: input.phone, channel: input.channel || "whatsapp" });
+      if (!made.ok) return sendJson(res, { ok: false, error: made.error }, 400);
+      let delivery = null;
+      try {
+        delivery = await deliverCode({ phone: made.challenge.phone, channel: made.challenge.channel, code: made.code });
+      } catch {
+        const fallback = fallbackChannel(made.challenge.channel);
+        return sendJson(res, {
+          ok: false,
+          error: fallback
+            ? `${CHANNEL_LABELS[made.challenge.channel]} did not go through. Try ${CHANNEL_LABELS[fallback].toLowerCase()} instead.`
+            : "The code did not go through. Try again, or open the demo shop.",
+          fallback,
+        }, 502);
+      }
+      if (!delivery) {
+        return sendJson(res, {
+          ok: false,
+          error: "Code sending is not switched on for this deployment yet, so no code was sent. Try the demo shop, it needs no signup.",
+          fallback: fallbackChannel(made.challenge.channel),
+        }, 501);
+      }
+      authChallenges.set(made.challenge.id, made.challenge);
+      return sendJson(res, {
+        ok: true,
+        challengeId: made.challenge.id,
+        channel: made.challenge.channel,
+        maskedPhone: maskPhone(made.challenge.phone),
+        delivery,
+        ...(delivery === "demo" ? { demoCode: made.code } : {}),
+      });
+    }
+    if (url.pathname === "/api/auth/verify" && req.method === "POST") {
+      const input = JSON.parse((await readBody(req)) || "{}");
+      const challenge = authChallenges.get(String(input.challengeId || ""));
+      const result = verifyChallenge(challenge, input.code);
+      if (!result.ok) return sendJson(res, { ok: false, error: result.error }, 400);
+      authChallenges.delete(challenge.id);
+      return sendJson(res, { ok: true, session: phoneSession(result.phone, result.channel) });
+    }
 
     if (url.pathname === "/api/simulate" && req.method === "POST") {
       const input = JSON.parse((await readBody(req)) || "{}");
@@ -260,9 +367,9 @@ const server = http.createServer(async (req, res) => {
       return send(res, "text/xml", twiml(`<Say>${escapeXml(confirmationReply(order, order.confirmed))}</Say>`));
     }
 
-    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html" };
+    const routes = { "/": "index.html", "/order": "order.html", "/counter": "counter.html", "/report": "report.html", "/menu": "menu.html", "/signin": "signin.html" };
     const file = routes[url.pathname] || url.pathname.slice(1);
-    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
+    if (!["index.html", "order.html", "counter.html", "report.html", "menu.html", "signin.html", "app.js", "style.css", "logo.svg", "llms.txt"].includes(file)) {
       return send(res, "text/plain", "Not found", 404);
     }
     const types = {
@@ -278,5 +385,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const port = process.env.PORT || 4173;
-server.listen(port, () => console.log(`ShopVoice http://localhost:${port}`));
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const port = process.env.PORT || 4173;
+  server.listen(port, () => console.log(`ShopVoice http://localhost:${port}`));
+}

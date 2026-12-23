@@ -1,5 +1,121 @@
 const money = (value) => "₦" + Number(value || 0).toLocaleString("en-NG");
 
+// Split deploy: Vercel serves these pages, Fly serves the API and Twilio
+// webhooks. On Fly itself and on localhost the API is same origin. Every
+// other host (the Vercel site) talks to Fly, which allows ShopVoice Vercel
+// origins through CORS. If Fly cannot be reached, a clearly labelled demo
+// fallback keeps the order flow working in the browser. Nothing in demo
+// fallback is sent to a real kitchen.
+const FLY_API_BASE = "https://shopvoice-twilio.fly.dev";
+function apiBase(hostname = location.hostname) {
+  if (!hostname || hostname === "localhost" || hostname === "127.0.0.1" || hostname === "shopvoice-twilio.fly.dev") return "";
+  return FLY_API_BASE;
+}
+async function apiFetch(path, options = {}, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(apiBase() + path, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function apiJson(path, options = {}) {
+  const response = await apiFetch(path, options);
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return response.json();
+}
+window.ShopVoiceApi = { base: apiBase, fetch: apiFetch, json: apiJson, FLY_API_BASE };
+
+const DEMO_MENU = [
+  { id: "jollof", name: "Jollof rice and chicken", price: 3500, aliases: ["jollof rice and chicken", "jollof rice", "jollof"] },
+  { id: "friedrice", name: "Fried rice and chicken", price: 3500, aliases: ["fried rice and chicken", "fried rice"] },
+  { id: "whiterice", name: "White rice and stew", price: 3000, aliases: ["white rice and stew", "rice and stew", "white rice"] },
+  { id: "amala", name: "Amala and ewedu", price: 3000, aliases: ["amala and ewedu", "amala ewedu", "amala"] },
+  { id: "egusi", name: "Swallow and egusi", price: 3200, aliases: ["swallow and egusi", "egusi soup", "egusi"] },
+  { id: "efo", name: "Swallow and efo riro", price: 3200, aliases: ["swallow and efo riro", "efo riro", "efo"] },
+  { id: "beans", name: "Beans porridge", price: 2000, aliases: ["beans porridge", "beans"] },
+  { id: "plantain", name: "Fried plantain", price: 1200, aliases: ["fried plantain", "plantain", "dodo"] },
+  { id: "zobo", name: "Cold zobo", price: 800, aliases: ["cold zobo", "zobo"] },
+];
+const DEMO_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, a: 1, an: 1 };
+let demoSequence = 2001;
+const demoOrders = [
+  { id: "DEMO-1042", caller: "Demo caller", text: "Abeg, two jollof and one cold zobo", items: [{ id: "jollof", name: "Jollof rice and chicken", qty: 2, price: 3500, total: 7000 }, { id: "zobo", name: "Cold zobo", qty: 1, price: 800, total: 800 }], total: 7800, status: "New", confirmed: true, source: "Demo fallback", time: "Just now", receipt: "Demo fallback order. Total: ₦7,800" },
+  { id: "DEMO-1041", caller: "Demo regular", text: "Keep am for me, two amala and ewedu, I go come by 6pm", items: [{ id: "amala", name: "Amala and ewedu", qty: 2, price: 3000, total: 6000 }], total: 6000, status: "Reserved", confirmed: true, source: "Demo fallback", time: "Pickup 6pm", reservation: { pickupTime: "6pm" }, receipt: "Demo fallback order. Total: ₦6,000" },
+];
+function demoParse(text) {
+  const cleaned = String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  const items = [];
+  for (const dish of DEMO_MENU) {
+    const alias = dish.aliases.find((name) => cleaned.includes(name));
+    if (!alias) continue;
+    const before = cleaned.slice(Math.max(0, cleaned.indexOf(alias) - 24), cleaned.indexOf(alias));
+    const match = before.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a|an)\s*(?:plates?|portions?|packs?|bottles?)?\s*(?:of\s*)?$/);
+    const qty = match ? (DEMO_NUMBERS[match[1]] || Number(match[1])) : 1;
+    items.push({ id: dish.id, name: dish.name, qty, price: dish.price, total: qty * dish.price });
+  }
+  if (!items.length && /\busual\b/.test(cleaned)) {
+    items.push({ id: "jollof", name: "Jollof rice and chicken", qty: 2, price: 3500, total: 7000 });
+    items.push({ id: "zobo", name: "Cold zobo", qty: 1, price: 800, total: 800 });
+  }
+  return items;
+}
+function demoReply(order) {
+  if (!order.items.length) return "I no hear the order clear. Abeg talk am again, like two jollof and one cold zobo.";
+  const list = order.items.map((item) => `${item.qty} ${item.name}`).join(", ");
+  return `I don write am: ${list}. Total na ${money(order.total)}. Na correct? Talk yes, or press 1. If e no correct, talk no or press 2.`;
+}
+function demoSimulate(text) {
+  const items = demoParse(text);
+  const order = {
+    id: `DEMO-${demoSequence++}`, caller: "Demo caller", text, items,
+    total: items.reduce((sum, item) => sum + item.total, 0),
+    status: items.length ? "Awaiting confirmation" : "Needs callback",
+    confirmed: false, source: "Demo fallback", time: "Just now",
+  };
+  order.receipt = `Demo fallback order ${order.id}\nTotal: ${money(order.total)}`;
+  demoOrders.unshift(order);
+  return { order, reply: demoReply(order), demoFallback: true };
+}
+function demoConfirm(orderId, payload) {
+  const order = demoOrders.find((item) => item.id === orderId);
+  if (!order) return null;
+  const speech = String(payload.text || "").toLowerCase();
+  if (/add|change|wait/.test(speech) && demoParse(speech).length) {
+    for (const extra of demoParse(speech)) {
+      const current = order.items.find((item) => item.id === extra.id);
+      if (current) { current.qty += extra.qty; current.total = current.qty * current.price; }
+      else order.items.push(extra);
+    }
+    order.total = order.items.reduce((sum, item) => sum + item.total, 0);
+    order.status = "Awaiting confirmation";
+    return { order, reply: `I don change am. ${demoReply(order)}`, needsConfirmation: true, demoFallback: true };
+  }
+  const confirmed = payload.digits === "1" || /\b(yes|correct|confirm|okay|ok)\b/.test(speech);
+  order.confirmed = confirmed;
+  order.status = confirmed ? "New" : "Needs callback";
+  return {
+    order, needsConfirmation: false, demoFallback: true,
+    reply: confirmed ? "Correct. Demo fallback only, the live kitchen has not received this order." : "No wahala. Demo fallback marked this for callback.",
+  };
+}
+function demoReport() {
+  const confirmed = demoOrders.filter((order) => ["New", "Cooking", "Ready"].includes(order.status));
+  const reserved = demoOrders.filter((order) => order.status === "Reserved");
+  return {
+    confirmed: confirmed.length,
+    revenue: confirmed.reduce((sum, order) => sum + order.total, 0),
+    callbacks: demoOrders.filter((order) => order.status === "Needs callback").length,
+    reserved: reserved.length,
+    reservedValue: reserved.reduce((sum, order) => sum + order.total, 0),
+    topItem: { name: "Jollof rice and chicken", qty: 2 },
+    outStock: ["Beans porridge"],
+    lowStock: [{ name: "Amala and ewedu", stock: 3 }],
+    spoken: "Demo fallback report. The live counter could not be reached, so these are sample slips only.",
+  };
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -50,9 +166,16 @@ function orderCard(order) {
 
 async function load() {
   if (!document.querySelector("#orders")) { loadReport(); return; }
-  const response = await fetch("/api/orders");
-  const orders = await response.json();
-  document.querySelector("#count").textContent = `${orders.length} orders`;
+  let orders;
+  let fallback = false;
+  try {
+    orders = await apiJson("/api/orders");
+    if (!Array.isArray(orders)) throw new Error("bad orders");
+  } catch {
+    orders = demoOrders;
+    fallback = true;
+  }
+  document.querySelector("#count").textContent = `${orders.length} orders${fallback ? " · demo fallback" : ""}`;
   document.querySelector("#revenue").textContent = money(
     orders.filter((order) => ["New", "Cooking", "Ready"].includes(order.status)).reduce((sum, order) => sum + order.total, 0)
   );
@@ -67,23 +190,24 @@ async function simulate(text) {
   const reply = document.querySelector("#reply");
   if (!reply) return;
   reply.textContent = "Listening...";
+  let result;
   try {
-    const response = await fetch("/api/simulate", {
+    result = await apiJson("/api/simulate", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text }),
     });
-    if (!response.ok) throw new Error("simulate failed");
-    const result = await response.json();
-    pendingOrderId = result.order.status === "Awaiting confirmation" ? result.order.id : null;
-    reply.textContent = `ShopVoice: ${result.reply}`;
-    const box = document.querySelector("#confirmbox");
-    if (box) box.hidden = !pendingOrderId;
-    const input = document.querySelector("#order-text");
-    if (input) input.value = text;
   } catch {
-    reply.textContent = "ShopVoice could not reach the counter. Try again, or mark this for callback.";
+    result = demoSimulate(text);
   }
+  pendingOrderId = result.order.status === "Awaiting confirmation" ? result.order.id : null;
+  reply.textContent = result.demoFallback
+    ? `ShopVoice demo fallback, live counter unreachable: ${result.reply}`
+    : `ShopVoice: ${result.reply}`;
+  const box = document.querySelector("#confirmbox");
+  if (box) box.hidden = !pendingOrderId;
+  const input = document.querySelector("#order-text");
+  if (input) input.value = text;
   await load();
 }
 
@@ -91,21 +215,30 @@ async function confirmSimulated(payload) {
   const reply = document.querySelector("#reply");
   if (!pendingOrderId || !reply) return;
   reply.textContent = "Listening...";
-  try {
-    const response = await fetch(`/api/orders/${encodeURIComponent(pendingOrderId)}/confirm`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) throw new Error("confirm failed");
-    const result = await response.json();
-    reply.textContent = `ShopVoice: ${result.reply}`;
-    pendingOrderId = result.needsConfirmation ? result.order.id : null;
-    const box = document.querySelector("#confirmbox");
-    if (box) box.hidden = !pendingOrderId;
-  } catch {
-    reply.textContent = "Confirmation did not reach the counter. The kitchen has not acted on it.";
+  let result = null;
+  if (String(pendingOrderId).startsWith("DEMO-")) {
+    result = demoConfirm(pendingOrderId, payload);
+  } else {
+    try {
+      result = await apiJson(`/api/orders/${encodeURIComponent(pendingOrderId)}/confirm`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      result = null;
+    }
   }
+  if (!result) {
+    reply.textContent = "Confirmation did not reach the live counter, so the kitchen has not acted on it. Try again in a moment.";
+    return;
+  }
+  reply.textContent = result.demoFallback
+    ? `ShopVoice demo fallback, live counter unreachable: ${result.reply}`
+    : `ShopVoice: ${result.reply}`;
+  pendingOrderId = result.needsConfirmation ? result.order.id : null;
+  const box = document.querySelector("#confirmbox");
+  if (box) box.hidden = !pendingOrderId;
   await load();
 }
 
@@ -135,11 +268,18 @@ document.querySelector("#orders")?.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-order]");
   if (!button) return;
   button.disabled = true;
-  await fetch(`/api/orders/${encodeURIComponent(button.dataset.order)}/status`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ status: button.dataset.status }),
-  });
+  if (String(button.dataset.order).startsWith("DEMO-")) {
+    const order = demoOrders.find((item) => item.id === button.dataset.order);
+    if (order) { order.status = button.dataset.status; order.confirmed = ["New", "Reserved"].includes(order.status) || order.confirmed; }
+  } else {
+    try {
+      await apiJson(`/api/orders/${encodeURIComponent(button.dataset.order)}/status`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status: button.dataset.status }),
+      });
+    } catch { /* load below falls back to demo slips if the counter is down */ }
+  }
   await load();
 });
 
@@ -320,7 +460,8 @@ startReveal();
 async function loadReport() {
   if (!document.querySelector("#report-spoken")) return;
   try {
-    const report = await (await fetch("/api/report")).json();
+    let report;
+    try { report = await apiJson("/api/report"); } catch { report = demoReport(); }
     document.querySelector("#report-spoken").textContent = "“" + report.spoken + "”";
     const cards = [
       [money(report.revenue), "confirmed money today"],

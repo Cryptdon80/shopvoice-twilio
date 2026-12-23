@@ -24,12 +24,13 @@ That is the whole demo. No account creation, no settings maze.
 - `/counter` Counter: kitchen slips from New to Cooking to Ready, callbacks kept safe.
 - `/report` Report: owner daily report from the same counter slips.
 - `/menu` Menu: exact items, prices and demo stock the parser uses.
+- `/signin` Sign in: WhatsApp code first for local shops, SMS and voice call fallbacks, Google optional, and Try demo shop with no signup for judges.
 
 Clean routes and `.html` routes both work on the Node server.
 
 ## Mama T rules (elite behaviours)
 
-All five run in the same parser as the Twilio webhook, with demo buttons on the Order page:
+All six run in the same parser as the Twilio webhook, with demo buttons on the Order page:
 
 1. **Truth grounded prices.** "I hear say jollof na 2000" is corrected calmly to the menu price, ₦3,500, and the menu price is what gets charged.
 2. **Usual memory.** "Na my usual abeg" reads back the seeded demo regular order (2 jollof, 1 cold zobo, 6 demo visits) for a yes. A caller with no saved usual is never guessed.
@@ -60,12 +61,14 @@ Render, using the included `render.yaml`:
 
 Any other host: set the start command to `npm start` (a `Procfile` with `web: npm start` is included) and let the host set `PORT`.
 
+Current split deploy: Vercel serves the pages at `https://shopvoice-twilio.vercel.app`, Fly runs this Node API at `https://shopvoice-twilio.fly.dev`. Browser code on Vercel calls the Fly API directly, Fly allows ShopVoice Vercel origins (production and previews) through CORS, and `vercel.json` also rewrites `/api/*`, `/health` and `/twilio/*` to Fly as a backup path. If Fly cannot be reached, the order, counter and report pages switch to a clearly labelled demo fallback in the browser. Demo fallback orders are sample slips only and are not sent to a real kitchen. Extra browser origins can be allowed with `CORS_ORIGINS` on the API host.
+
 ## Twilio setup
 
 Point a Twilio voice number webhook to:
 
 ```text
-POST https://your-deployment.example/twilio/voice
+POST https://shopvoice-twilio.fly.dev/twilio/voice
 ```
 
 The handler gathers speech, sends the transcript to `/twilio/order`, reads the priced order back, then uses `/twilio/confirm` for a spoken yes or no, or keypad 1 or 2.
@@ -84,7 +87,7 @@ Conversation Relay is the next step for a more natural back and forth once the p
 
 ## Honest limits, right now
 
-- No public deployment is live yet, and no live Twilio number has been tested end to end. The webhook path above is ready to point a number at. Nothing here claims a real call has come through.
+- The Vercel pages and Fly API are live, but no live Twilio number has been tested end to end. The webhook path above is ready to point a number at. Nothing here claims a real call has come through.
 - The counter screen opens with one seeded demo order, labelled Seeded demo. Simulated calls use the same parser as the webhook, but they are not live calls.
 - Receipt text is prepared on each order. It is not sent by SMS or WhatsApp yet.
 - Orders live in memory. A restart clears them back to the seeded demo orders. A real shop deployment needs a database.
@@ -104,3 +107,15 @@ Research notes and the remaining proof checklist are in [RESEARCH.md](RESEARCH.m
 ## Licence
 
 MIT
+
+## Sign in, built for locals
+
+Advice checked against how local shops actually work: WhatsApp is where customers already chat the shop, so the sign in code goes to WhatsApp first. No password to forget, no email maze.
+
+1. **WhatsApp code** is the main road. Enter the shop number the way people type it, `0803 123 2214`, and a six digit code arrives on WhatsApp. It expires in 5 minutes, three tries maximum.
+2. **SMS fallback** when WhatsApp is quiet or data is down. Same code, same expiry.
+3. **Call fallback** when text is not landing. ShopVoice calls and reads the code aloud, which also suits owners who would rather listen than read.
+4. **Google is optional**, for owners who already use it. It switches on only when `GOOGLE_CLIENT_ID` is set. It is never the only road.
+5. **Try demo shop** needs no signup at all. Judges land straight in Mama T Kitchen, seeded demo labelled, nothing saved.
+
+Code delivery uses Twilio Verify when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_VERIFY_SERVICE_SID` are set, with channel `whatsapp`, `sms` or `call`. Without those, the server says plainly that no code was sent and points to the demo shop. `AUTH_DEMO_MODE=true` shows the code on screen for local testing only and labels it demo mode.
