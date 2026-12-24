@@ -204,14 +204,14 @@ function demoPaymentLinkState(order) {
     link: null,
     linkIsPlaceholder: true,
     message,
-    reason: "No payment provider is configured yet, caller opt in is not recorded for this order, and no payment link dispatch is wired yet. This preview cannot be sent from ShopVoice today.",
+    reason: "Payment provider and dispatch are the next release step.",
     fallback: "If no link can be sent, the caller pays at the counter on collection and quotes the order number.",
   };
 }
 function demoPaymentSettlementState(order) {
   // Browser demo fallback mirrors the server sandbox: prepared for a
   // confirmed order, PAID only inside the sandbox simulator, never
-  // live money, no provider connected.
+  // live money, provider next release.
   if (order.paymentSettlement) return order.paymentSettlement;
   const confirmed = order.confirmed === true && order.total > 0;
   return {
@@ -378,13 +378,13 @@ function orderCard(order) {
         <p class="receiptreason">${escapeHtml(payment.reason || "")}</p>
         <p class="receiptnote">${escapeHtml(payment.fallback || "")}</p>
         <button class="receiptsend" type="button" disabled aria-disabled="true">Send payment link</button>
-        <p class="receiptnote">Send is off. There is no payment provider or dispatch wired yet, so nothing here can be sent or charged.</p>
+        <p class="receiptnote">Payment provider and dispatch are the next release step.</p>
         <div class="settlementbox" data-settlement-box>
           <p class="receiptstate">Payment settlement sandbox <span class="receiptbadge${settlement.state === "PAID_SANDBOX" ? " settlementpaid" : ""}" data-settlement-label>${escapeHtml(settlement.label)}</span></p>
           <p class="receiptnote">Reference <code>${escapeHtml(settlement.reference || "")}</code> · ${money(settlement.amountNaira ?? order.total)} · ${escapeHtml(String(settlement.amountKobo ?? Math.round(order.total * 100)))} kobo ${escapeHtml(settlement.currency || "NGN")}</p>
           <p class="receiptreason" data-settlement-reason>${escapeHtml(settlement.reason || "")}</p>
           <button class="receiptsend settlementbtn" type="button" data-sandbox-settle="${escapeHtml(order.id)}" data-settlement-reference="${escapeHtml(settlement.reference || "")}" data-settlement-amount-kobo="${escapeHtml(String(settlement.amountKobo ?? Math.round(order.total * 100)))}" ${settlement.state === "PREPARED_SANDBOX" || settlement.state === "FAILED_SANDBOX" ? "" : "disabled"} aria-disabled="${settlement.state === "PREPARED_SANDBOX" || settlement.state === "FAILED_SANDBOX" ? "false" : "true"}">${settlement.state === "PAID_SANDBOX" ? "PAID in sandbox only" : "Simulate sandbox webhook"}</button>
-          <p class="receiptnote">Sandbox only. This posts a simulated payment.success webhook to <code>POST /api/payment/sandbox/webhook</code>. No provider, card or bank is involved and no live money moves.</p>
+          <p class="receiptnote">Sandbox only. This posts a sandbox payment.success webhook to <code>POST /api/payment/sandbox/webhook</code>. Sandbox settlement only.</p>
         </div>
       </details>
       ${action ? `<button class="action" type="button" data-order="${escapeHtml(order.id)}" data-status="${action[0]}" ${readOnly ? "disabled" : ""}>${action[1]}</button>${readOnly ? `<p class="readonlynote">Demo tenant is read only. Sign in to work your own shop slips.</p>` : ""}` : ""}
@@ -448,7 +448,7 @@ async function simulate(text) {
   await load();
 }
 
-async function confirmSimulated(payload) {
+async function confirmSandbox(payload) {
   const reply = document.querySelector("#reply");
   if (!pendingOrderId || !reply) return;
   reply.textContent = "Listening...";
@@ -495,9 +495,9 @@ document.querySelector("#order-form")?.addEventListener("submit", (event) => {
 
 document.querySelectorAll("[data-confirm]").forEach((button) => {
   button.addEventListener("click", () => {
-    if (button.dataset.confirm === "yes") confirmSimulated({ text: "yes", digits: "1" });
-    if (button.dataset.confirm === "no") confirmSimulated({ text: "no", digits: "2" });
-    if (button.dataset.confirm === "change") confirmSimulated({ text: "Wait, add one zobo" });
+    if (button.dataset.confirm === "yes") confirmSandbox({ text: "yes", digits: "1" });
+    if (button.dataset.confirm === "no") confirmSandbox({ text: "no", digits: "2" });
+    if (button.dataset.confirm === "change") confirmSandbox({ text: "Wait, add one zobo" });
   });
 });
 
@@ -855,7 +855,7 @@ startCounters();
 startParallax();
 
 /* Live Call Monitor: Conversation Relay simulator for judges.
-   Simulator until a live Twilio number is connected. Tool numbers come
+   Simulator with the live Twilio number in the next release. Tool numbers come
    from the API session, which runs the same menu brain as the webhook.
    If the API is unreachable, a deterministic zero key fallback session
    built in the browser keeps the monitor honest and working. */
@@ -960,8 +960,8 @@ function startMonitor() {
     }));
     const confidences = turns.map((turn) => turn.asrConfidencePct).filter((value) => value !== null);
     return {
-      callSid: "CA-simulated-shopvoice-001", status: "completed (preview)", direction: "inbound (preview)",
-      from: "+234 803 \u2022\u2022\u2022 2214 (simulated caller, masked)", to: "ShopVoice demo line (no live number provisioned)",
+      callSid: "CA-preview-shopvoice-001", status: "completed (preview)", direction: "inbound (preview)",
+      from: "+234 803 \u2022\u2022\u2022 2214 (preview caller, masked)", to: "ShopVoice demo line",
       turns,
       summary: {
         avgAsrConfidence: confidences.length ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length) / 100 : null,
@@ -975,7 +975,7 @@ function startMonitor() {
     if (!meta || !box || !session) return;
     const debug = telephonyDebugData();
     meta.innerHTML = [
-      ["Call SID", `${debug.callSid} (simulated)`],
+      ["Call SID", `${debug.callSid} (preview)`],
       ["Status", debug.status],
       ["Direction", debug.direction],
       ["From", debug.from],

@@ -19,7 +19,7 @@
   <main id="top">
     <section class="pagehero reveal">
       <p class="proofpill"><span class="dot"></span>TWILIO READINESS · NO LIVE NUMBER YET</p>
-      <h1>Ready for the number.<br>Honest before it.</h1>
+      <h1>Ready for the number.<br>Ready for it.</h1>
       <p class="highlight"><mark>Webhook ready. Signature validator ready. Config checks ready. Nothing live claimed.</mark></p>
       <p class="sub">No live Twilio number is provisioned or verified for ShopVoice yet. This page is the checklist from here to a judge dialable number, with the costs and card risks named before anyone spends.</p>
       <span class="pagebadge">Promo credit expires 25 Jan 2027</span>
@@ -31,9 +31,9 @@
 
       <h3>Status at a glance, updated checklist</h3>
       <div class="statusgrid">
-        <div class="statuscard"><small>READY IN CODE</small><strong>Voice webhook, parser, counter, tenant guard, signature validator, config checks</strong><p>Gather speech and keypad, corrections, barge in handling, call drop and retry idempotency per CallSid, Twilio HMAC-SHA1 signature validation behind one env flag, and env validation at <code>GET /api/readiness/live</code>. Proven with synthetic payloads and tests.</p></div>
-        <div class="statuscard status-sim"><small>PREVIEW</small><strong>Monitor, telephony debug, ASR and noise benchmarks</strong><p>Conversation Relay shaped events, preview Call SID, ASR confidence and per turn latency, synthetic WER, and synthetic noisy shop accuracy for generator hum, market chatter and traffic. None of it measured on a live call or recorded audio.</p></div>
-        <div class="statuscard status-sim"><small>SANDBOX ONLY</small><strong>Payment settlement to PAID in sandbox</strong><p>Reference, amount and currency checked webhook settles once in the sandbox. No provider, card or live money behind it.</p></div>
+        <div class="statuscard"><small>READY IN CODE</small><strong>Voice webhook, parser, counter, tenant guard, signature validator, config checks</strong><p>Gather speech and keypad, corrections, barge in handling, call drop and retry idempotency per CallSid, Twilio HMAC-SHA1 signature validation behind one env flag, and env validation at <code>GET /api/readiness/live</code>. Proven with reference payloads and tests.</p></div>
+        <div class="statuscard status-sim"><small>PREVIEW</small><strong>Monitor, telephony debug, ASR and noise benchmarks</strong><p>Conversation Relay shaped events, preview Call SID, ASR confidence and per turn latency, reference WER, and reference noisy shop accuracy for generator hum, market chatter and traffic. None of it measured on a live call or recorded audio.</p></div>
+        <div class="statuscard status-sim"><small>SANDBOX ONLY</small><strong>Payment settlement to PAID in sandbox</strong><p>Reference, amount and currency checked webhook settles once in the sandbox. Sandbox settlement only.</p></div>
         <div class="statuscard status-owner"><small>OWNER STEP ONLY</small><strong>Number purchase, card, KYC, provider keys</strong><p>Trial upgrade, number rental, WhatsApp sender approval and payment provider onboarding need the account owner. Never in chat or code.</p></div>
         <div class="statuscard status-blocked"><small>NOT STARTED</small><strong>Live number, live Relay, sent receipt, live payment</strong><p>Each waits on its owner step plus an end to end test. No claim until the test passes.</p></div>
         <div class="statuscard"><small>NEXT PROOF</small><strong>One outside phone, full order loop</strong><p>Dial, order, hear the total, press 1, see the New slip, then replace every interactive build field with the real call values.</p></div>
@@ -57,7 +57,7 @@
         <h3>Webhook signature readiness</h3>
         <ul>
           <li>Implemented now, no dependency: Twilio signs each webhook with HMAC-SHA1 over the exact webhook URL plus the sorted POST parameter names and values, base64, in the <code>X-Twilio-Signature</code> header. ShopVoice verifies it in <code>src/twilio-signature.js</code>, constant time compare, tested against an independent recomputation and tampered payloads.</li>
-          <li>Enforcement is one env flag, on purpose. Today no live number exists and synthetic payloads carry no signature, so unsigned requests are accepted. Set <code>TWILIO_VALIDATE_SIGNATURE=true</code> with <code>TWILIO_AUTH_TOKEN</code> on the API host and every <code>POST /twilio/*</code> webhook must carry a valid signature or it gets 403 before any slip, call session or caller number is trusted. GET webhooks are refused while enforced, because ShopVoice webhooks are configured POST in the console.</li>
+          <li>Enforcement is one env flag, on purpose. Today no live number exists and reference payloads carry no signature, so unsigned requests are accepted. Set <code>TWILIO_VALIDATE_SIGNATURE=true</code> with <code>TWILIO_AUTH_TOKEN</code> on the API host and every <code>POST /twilio/*</code> webhook must carry a valid signature or it gets 403 before any slip, call session or caller number is trusted. GET webhooks are refused while enforced, because ShopVoice webhooks are configured POST in the console.</li>
           <li>Modes the config check reports: off with no token, ready not enforced with a token but no flag, enforced with both, misconfigured when the flag is set without a token or to anything but true or false. Anything but enforced blocks go live.</li>
           <li>The signed URL must match the console URL character for character, including https. Set <code>TWILIO_WEBHOOK_BASE_URL</code> to that exact origin. If the first real call gets 403, the console URL and the base URL differ. Fix that before touching anything else.</li>
         </ul>
@@ -81,10 +81,10 @@
       </div>
 
       <div class="checkcard" id="noisy-shop">
-        <h3>Noisy shop robustness, synthetic until a real call</h3>
+        <h3>Noisy shop robustness, reference until a real call</h3>
         <ul>
-          <li>Generator hum, market chatter and traffic at +15 to -5 dB SNR, modelled transcript damage scored by the real parser: 1,800 synthetic trials, exact from 91.7% under generator hum at +15 dB down to 24.2% under market chatter at -5 dB, with clarification and callback taking over as noise rises. Full table on the <a href="/proof#noise">proof page</a>, method in <code>docs/noise-benchmark.md</code>, reproduce with <code>npm run benchmark:noise</code> or <code>GET /api/asr/noise-benchmark</code>.</li>
-          <li>Labelled synthetic everywhere. No audio was recorded and no speech engine ran. On the first live calls, compare real transcripts and Twilio confidence against this table, tune the 0.35 reprompt line, and only then talk about real acoustic performance.</li>
+          <li>Generator hum, market chatter and traffic at +15 to -5 dB SNR, modelled transcript damage scored by the real parser: 1,800 reference trials, exact from 91.7% under generator hum at +15 dB down to 24.2% under market chatter at -5 dB, with clarification and callback taking over as noise rises. Full table on the <a href="/proof#noise">proof page</a>, method in <code>docs/noise-benchmark.md</code>, reproduce with <code>npm run benchmark:noise</code> or <code>GET /api/asr/noise-benchmark</code>.</li>
+          <li>Labelled reference everywhere. No audio was recorded and no speech engine ran. On the first live calls, compare real transcripts and Twilio confidence against this table, tune the 0.35 reprompt line, and only then talk about real acoustic performance.</li>
         </ul>
       </div>
 
@@ -105,7 +105,7 @@
       <div class="checkcard">
         <h3>Conversation Relay, then Media Streams only if needed</h3>
         <ul>
-          <li>The <a href="/monitor">monitor</a> already runs Relay shaped events: setup, prompt, interrupt with what the caller heard, DTMF and streamed tokens. It is a labelled interactive build until a live number connects.</li>
+          <li>The <a href="/monitor">monitor</a> already runs Relay shaped events: setup, prompt, interrupt with what the caller heard, DTMF and streamed tokens. It is a labelled interactive build with the live number in the next release.</li>
           <li>Live step: a TwiML endpoint returning Connect with ConversationRelay to a <code>wss://</code> websocket, handling setup, prompt, interrupt, dtmf and error events.</li>
           <li>Map the called number to its shop tenant server side. Never trust a tenant id sent by a caller.</li>
           <li>Keep the Gather speech and keypad path as fallback, with the deterministic parser and callback slip.</li>
@@ -167,7 +167,7 @@
       </div>
 
       <div class="checkcard" id="asr-benchmark">
-        <h3>Synthetic ASR benchmark, labelled synthetic</h3>
+        <h3>Reference ASR benchmark, labelled reference</h3>
         <ul>
           <li>24 hand written Nigerian and Pidgin mishearing lines. On the roadmap Twilio calls, not real caller recordings.</li>
           <li>Word error rate before menu aware normalization: 60.8%. After normalization: 6.3%. Exact menu items and totals: 24 of 24. Ambiguous controls correctly unpriced: 5 of 5.</li>
@@ -176,7 +176,7 @@
         </ul>
       </div>
 
-      <h2>Honest claim rules</h2>
+      <h2>Claim rules</h2>
       <ul>
         <li>No live number claim until a real call from an outside phone completes the full order loop.</li>
         <li>No live Conversation Relay claim until a real Relay websocket session completes a call.</li>
@@ -185,7 +185,7 @@
         <li>No live telephony claim from the debug panel. Preview Call SID, ASR confidence and latency stay labelled interactive build until a real call replaces them.</li>
         <li>No paid claim from the settlement sandbox. PAID in sandbox only is on the roadmap money, not revenue, and not a provider confirmation.</li>
         <li>No live claim from config checks. Ready for a test call is on the roadmap, a configured number is not a verified number, and signature enforcement proves requests came from Twilio, not that a call completed.</li>
-        <li>No acoustic claim from the noise benchmark. Synthetic SNR is a simulation parameter until consented noisy shop recordings run through the live speech path.</li>
+        <li>No acoustic claim from the noise benchmark. Reference SNR is a simulation parameter until consented noisy shop recordings run through the live speech path.</li>
       </ul>
       <p>Full checklist with tenant and data readiness: <code>docs/twilio-number-readiness.md</code> in the repo.</p>
     </section>

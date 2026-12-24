@@ -1087,7 +1087,7 @@ body.guard-locked .notes, body.guard-locked .elite { display: none; }
 .readiness .statusgrid{grid-template-columns:1fr}
 }
 
-/* Synthetic noisy shop table (proof) and live config checks (readiness) */
+/* Reference noisy shop table (proof) and live config checks (readiness) */
 .noisetablewrap{overflow-x:auto;margin:14px 0;border:1.5px solid var(--line);border-radius:16px;background:#fffaf0}
 .noisetable{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
 .noisetable th,.noisetable td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;color:var(--muted);font-weight:650}
