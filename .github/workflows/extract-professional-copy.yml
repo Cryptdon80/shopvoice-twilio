@@ -1,7 +1,7 @@
-name: Extract professional copy
+name: Extract copy zip
 on:
   push:
-    paths: ['*-professional-copy.zip']
+    paths: ['*-professional-copy.zip', '*-clean-copy.zip']
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,14 +11,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          set -e; mkdir -p /tmp/keep /tmp/x
+      - name: Unzip copy and commit
+        run: |
+          set -e
+          mkdir -p /tmp/keep /tmp/x
           for p in firebase-config.js screenshots .github; do if [ -e "$p" ]; then mkdir -p "/tmp/keep/$(dirname "$p")"; cp -a "$p" "/tmp/keep/$p"; fi; done
-          unzip -o -q ./*-professional-copy.zip -d /tmp/x; rm -rf /tmp/x/__MACOSX; SRC=/tmp/x
-          N=$(find /tmp/x -mindepth 1 -maxdepth 1 | wc -l); if [ "$N" = 1 ]; then D=$(find /tmp/x -mindepth 1 -maxdepth 1 -type d); if [ -n "$D" ]; then SRC=$D; fi; fi
-          cp -a "$SRC"/. .; if [ -n "$(ls -A /tmp/keep)" ]; then cp -a /tmp/keep/. .; fi; rm -rf __MACOSX
-          git config user.name github-actions; git config user.email actions@github.com; git add -A
-          git diff --cached --quiet || (git commit -m "Deploy professional copy" && git push)
-      - env:
+          ZIP=$(ls -t ./*-clean-copy.zip ./*-professional-copy.zip 2>/dev/null | head -1)
+          echo "Extracting $ZIP"
+          unzip -o -q "$ZIP" -d /tmp/x; rm -rf /tmp/x/__MACOSX
+          SRC=/tmp/x
+          N=$(find /tmp/x -mindepth 1 -maxdepth 1 | wc -l); if [ "$N" = 1 ]; then D=$(find /tmp/x -mindepth 1 -maxdepth 1 -type d); if [ -n "$D" ]; then SRC="$D"; fi; fi
+          if [ ! -f "$SRC/index.html" ] && [ ! -f "$SRC/package.json" ]; then D=$(find /tmp/x -mindepth 2 -maxdepth 3 -name index.html | head -1); if [ -n "$D" ]; then SRC=$(dirname "$D"); fi; fi
+          cp -a "$SRC"/. .
+          if [ -n "$(ls -A /tmp/keep)" ]; then cp -a /tmp/keep/. .; fi
+          rm -rf __MACOSX
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git diff --cached --quiet || (git commit -m "Deploy clean copy" && git push)
+      - name: Trigger Pages deploy
+        env:
           GH_TOKEN: ${{ github.token }}
-        run: for f in pages.yml deploy.yml static.yml; do gh workflow run "$f" --ref main && break || true; done
+        run: |
+          for f in pages.yml deploy.yml static.yml; do gh workflow run "$f" --ref main && break || true; done
