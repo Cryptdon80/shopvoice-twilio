@@ -1,0 +1,18 @@
+name: Extract professional copy
+on: {push: {paths: ['*-professional-copy.zip']}, workflow_dispatch:}
+permissions: {contents: write, actions: write}
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e; mkdir -p /tmp/keep /tmp/x
+          for p in firebase-config.js screenshots .github; do if [ -e "$p" ]; then mkdir -p "/tmp/keep/$(dirname "$p")"; cp -a "$p" "/tmp/keep/$p"; fi; done
+          unzip -o -q ./*-professional-copy.zip -d /tmp/x; rm -rf /tmp/x/__MACOSX; SRC=/tmp/x
+          N=$(find /tmp/x -mindepth 1 -maxdepth 1 | wc -l); if [ "$N" = 1 ]; then D=$(find /tmp/x -mindepth 1 -maxdepth 1 -type d); if [ -n "$D" ]; then SRC=$D; fi; fi
+          cp -a "$SRC"/. .; if [ -n "$(ls -A /tmp/keep)" ]; then cp -a /tmp/keep/. .; fi; rm -rf __MACOSX
+          git config user.name github-actions; git config user.email actions@github.com; git add -A
+          git diff --cached --quiet || (git commit -m "Deploy professional copy" && git push)
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: for f in pages.yml deploy.yml static.yml; do gh workflow run "$f" --ref main && break || true; done
