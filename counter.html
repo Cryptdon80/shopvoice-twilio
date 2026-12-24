@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-sleek="voice" data-mechanism="landbook">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitchen counter | ShopVoice</title>
+  <meta name="description" content="Work ShopVoice order slips from New to Cooking to Ready, with callbacks kept safe.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css?v=super1224">
+  <script>document.documentElement.classList.add("js");</script><style>:root{--sleek-accent:#ff7a45}</style>
+<link rel="stylesheet" href="super.css?v=super1224"></head>
+<body data-page="counter">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter" aria-current="page" class="active">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/proof">Proof</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="burger-lines" d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="burger-x" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" aria-hidden="true" inert hidden><a href="/"><span>Home</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/#cycle-tools"><span>Allergy guard</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/order"><span>Order</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/counter" aria-current="page" class="active"><span>Counter</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/monitor"><span>Monitor</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/report"><span>Report</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/menu"><span>Menu</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/proof"><span>Proof</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/signin"><span>Sign in</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <main id="top">
+<section class="pagehero reveal"><p class="proofpill"><span class="dot"></span>KITCHEN VIEW · LIVE SLIPS</p><h1>The counter<br>never guesses.</h1><p class="highlight"><mark>New. Cooking. Ready. Callback if unclear.</mark></p><p class="sub">Confirmed slips only enter the kitchen queue. Awaiting confirmation stays visible, never cooked early.</p><span class="pagebadge">Press 1 confirmed</span></section>
+<section class="panel reveal" id="counter" aria-labelledby="orders-title">
+      <div class="panelhead">
+        <div>
+          <small>COUNTER SCREEN · KITCHEN VIEW</small>
+          <h2 id="orders-title">Order slips coming in</h2>
+          <p class="panelnote">New, Cooking, Ready. Anything unclear waits as Needs callback. One seeded demo order is shown and labelled.</p>
+        </div>
+        <span id="count"></span>
+      </div>
+      <div id="orders"></div>
+      <div class="proof">
+        <div class="stat stat-value"><strong id="revenue">&#8358;0</strong><span>value captured</span></div>
+        <div class="stat stat-confirmed"><strong id="confirmed">0</strong><span>caller confirmed</span></div>
+        <div class="stat stat-callback"><strong id="callbacks">0</strong><span>need callback</span></div>
+      </div>
+    </section>
+<section class="notes reveal" id="notes" aria-labelledby="notes-title">
+      <div class="noteshead">
+        <div>
+          <p class="eyebrow">NOTES ON THE COUNTER</p>
+          <h2 id="notes-title">Three notes Mama T checks.</h2>
+        </div>
+        <div class="notescontrols">
+          <button id="notes-prev" type="button" aria-label="Previous note">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="notes-next" type="button" aria-label="Next note">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="notes-track" id="notes-track" tabindex="0" aria-label="Counter notes carousel">
+        <article class="note note-orders">
+          <small>ORDERS</small>
+          <h3>Every slip lands on the counter.</h3>
+          <p>Caller, items, total and status on one slip. New to Cooking to Ready, worked from the counter screen.</p>
+          <a href="/counter">See the counter</a>
+        </article>
+        <article class="note note-menu">
+          <small>MENU</small>
+          <h3>Priced from the real menu.</h3>
+          <p>Nine Nigerian dishes with real prices. Rice, amala with ewedu, swallow with egusi, swallow with efo riro, beans, plantain and zobo. Say dodo and it still prices fried plantain at &#8358;1,200. No guessing.</p>
+          <a href="/menu">See the menu</a>
+        </article>
+        <article class="note note-callback">
+          <small>CALLBACK</small>
+          <h3>Unclear means callback.</h3>
+          <p>If the order is not clear, or the caller says no, the slip waits as Needs callback with the number kept.</p>
+          <a href="/order#how">How it works</a>
+        </article>
+      </div>
+      <div class="notesdots" id="notes-dots" role="group" aria-label="Choose a note">
+        <button type="button" data-note="0" aria-label="Show orders note" aria-current="true"></button>
+        <button type="button" data-note="1" aria-label="Show menu note"></button>
+        <button type="button" data-note="2" aria-label="Show callback note"></button>
+      </div>
+    </section>
+  </main>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Preview calls use the same parser as the Twilio webhook.</span></footer>
+  <script src="/app.js?v=super1224"></script>
+<script src="super.js?v=super1224"></script></body>
+</html>

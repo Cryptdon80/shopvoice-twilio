@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-sleek="voice" data-mechanism="landbook">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live call monitor | ShopVoice</title>
+  <meta name="description" content="Watch a preview ShopVoice Conversation Relay call: transcript, tool calls, latency, barge in truncation, DTMF confirm and a telephony debug panel with preview Call SID, ASR confidence and per turn latency. Interactive build until a live Twilio number is connected.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css?v=super1224">
+  <script>document.documentElement.classList.add("js");</script><style>:root{--sleek-accent:#ff7a45}</style>
+<link rel="stylesheet" href="super.css?v=super1224"></head>
+<body data-page="monitor">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor" aria-current="page" class="active">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/proof">Proof</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="burger-lines" d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="burger-x" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" aria-hidden="true" inert hidden><a href="/"><span>Home</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/#cycle-tools"><span>Allergy guard</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/order"><span>Order</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/counter"><span>Counter</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/monitor" aria-current="page" class="active"><span>Monitor</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/report"><span>Report</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/menu"><span>Menu</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/proof"><span>Proof</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/signin"><span>Sign in</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <main id="top">
+    <section class="pagehero reveal">
+      <p class="proofpill"><span class="dot"></span>CONVERSATION RELAY PREVIEW</p>
+      <h1>Watch the call<br>think out loud.</h1>
+      <p class="highlight"><mark>Transcript. Tools. Latency. Barge in.</mark></p>
+      <p class="sub">This is the judge view of a ShopVoice call. Every price, stock check and bargain floor below is a real tool call into the same menu brain as the Twilio webhook, not prompt theatre. The transport is a browser interactive build until a live Twilio number is connected, and it runs with zero API keys.</p>
+      <span class="pagebadge">Interactive build labelled, numbers real</span>
+    </section>
+
+    <section class="monitor reveal" id="monitor-root" aria-labelledby="monitor-title">
+      <div class="monitorhead">
+        <div>
+          <small>LIVE CALL MONITOR · SESSION <span id="monitor-session">relay-sim-001</span></small>
+          <h2 id="monitor-title">One call, every moving part.</h2>
+          <p class="monitornote" id="monitor-note">Press play and the call runs in about six seconds. Barge in cuts the assistant mid sentence. Press 1 confirms at Mama floor.</p>
+        </div>
+        <span class="simtag" id="monitor-simtag">PREVIEW</span>
+      </div>
+
+      <div class="wave" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="monitorprogress" aria-hidden="true"><i id="monitor-progress"></i></div>
+
+      <div class="monitorcontrols" role="group" aria-label="Call interactive build controls">
+        <button type="button" class="mbtn mbtn-play" id="monitor-play">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+          <span>Play call</span>
+        </button>
+        <button type="button" class="mbtn mbtn-step" id="monitor-step">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 5.5v13l8-6.5zM16 5h2.5v14H16z" fill="currentColor"/></svg>
+          <span>Step</span>
+        </button>
+        <button type="button" class="mbtn mbtn-barge" id="monitor-barge">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a7 7 0 1 0 7 7h-2.2A4.8 4.8 0 1 1 12 7.2V3zm0 0v5.2L8.6 4.8A7 7 0 0 1 12 3z" fill="currentColor" transform="rotate(20 12 12)"/><rect x="10.8" y="9" width="2.4" height="7" rx="1.2" fill="currentColor"/></svg>
+          <span>Barge in</span>
+        </button>
+        <button type="button" class="mbtn mbtn-dtmf" id="monitor-dtmf">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="8" r="1.4" fill="currentColor"/><circle cx="15" cy="8" r="1.4" fill="currentColor"/><circle cx="9" cy="13" r="1.4" fill="currentColor"/><circle cx="15" cy="13" r="1.4" fill="currentColor"/></svg>
+          <span>Press 1</span>
+        </button>
+        <button type="button" class="mbtn mbtn-reset" id="monitor-reset">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.3 4H3.4A9 9 0 1 0 12 3v2zm-1-3 4.5 4L11 10V7z" fill="currentColor"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+
+      <form class="monitorform" id="monitor-form">
+        <label for="monitor-phrase">Try your own caller line, English or Pidgin</label>
+        <div>
+          <input id="monitor-phrase" type="text" maxlength="500" value="Abeg, two jollof and one cold zobo. I go pay 6000 last." autocomplete="off">
+          <button type="submit">Run interactive build</button>
+        </div>
+      </form>
+
+      <div class="monitormetrics" aria-label="Call metrics">
+        <div class="mmetric mm-ttft"><small>TIME TO FIRST TOKEN</small><strong id="metric-ttft">386 ms</strong><span>first assistant word</span></div>
+        <div class="mmetric mm-latency"><small>AVG LATENCY</small><strong id="metric-latency">0 ms</strong><span>across timed events</span></div>
+        <div class="mmetric mm-barge"><small>BARGE INS</small><strong id="metric-barge">0</strong><span>assistant cut, caller heard</span></div>
+        <div class="mmetric mm-tools"><small>TOOL CALLS</small><strong id="metric-tools">0</strong><span id="metric-toolnames">menu, stock, floor, confirm</span></div>
+        <div class="mmetric mm-lang"><small>LANGUAGE</small><strong id="metric-lang">Pidgin</strong><span>detected per turn</span></div>
+        <div class="mmetric mm-total"><small>AGREED TOTAL</small><strong id="metric-total">&#8358;7,100</strong><span>Mama floor, never below</span></div>
+      </div>
+
+      <div class="monitorgrid">
+        <div class="monitorcol">
+          <h3>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 8h8M8 11.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Transcript
+          </h3>
+          <div id="monitor-transcript" aria-live="polite"></div>
+        </div>
+        <div class="monitorcol">
+          <h3>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.2-3.8l-2.6 2.6 1 2.4 2.4 1 2.6-2.6a4 4 0 0 1-5.3 4L8 20.4a2.1 2.1 0 0 1-3-3l9.5-9.9a4 4 0 0 1 0-1z" fill="currentColor"/></svg>
+            Tool calls and latency
+          </h3>
+          <div id="monitor-tools"></div>
+          <div class="keypad" aria-label="DTMF keypad, 1 confirms">
+            <span data-key="1">1<small>confirm</small></span><span data-key="2">2<small>callback</small></span><span data-key="3">3</span>
+            <span data-key="4">4</span><span data-key="5">5</span><span data-key="6">6</span>
+            <span data-key="7">7</span><span data-key="8">8</span><span data-key="9">9</span>
+          </div>
+          <p class="monitorfine">Keypad always works, even when speech is unclear. Press 1 confirms, press 2 books a callback.</p>
+        </div>
+      </div>
+
+      <div class="waterfall" aria-labelledby="waterfall-title">
+        <div class="waterfallhead">
+          <h3 id="waterfall-title">Latency waterfall</h3>
+          <span class="simtag">PREVIEW TIMINGS</span>
+        </div>
+        <p class="monitorfine">One bar per timed stage, placed where it falls in the 6.1 second preview call. Stage timings are interactive build assumptions, not measured live call latency. Tool numbers are real menu numbers. <a href="/proof#latency">Method and budgets on the proof page</a>.</p>
+        <div id="monitor-waterfall" aria-live="polite"></div>
+        <p class="monitorfine" id="monitor-waterfall-summary"></p>
+      </div>
+
+      <div class="telephonydebug" aria-labelledby="telephony-debug-title">
+        <div class="waterfallhead">
+          <h3 id="telephony-debug-title">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.6 3.5c.3-.7 1.2-1 1.9-.6l2 1.2c.6.4.9 1.1.6 1.8L10.2 8c1 2 2.7 3.7 4.7 4.7l2.1-.9c.7-.3 1.4 0 1.8.6l1.2 2c.4.7.1 1.6-.6 1.9l-1.5.7c-.5.2-1 .3-1.5.1C11.4 15.5 8.5 12.6 6.9 7.6c-.2-.5-.1-1 .1-1.5l.6-1.6z" fill="currentColor" transform="translate(1.5 2) scale(.92)"/></svg>
+            Telephony debug panel
+          </h3>
+          <span class="simtag">PREVIEW</span>
+        </div>
+        <p class="monitorfine">The fields the first live call must prove, already in place. Call SID preview, ASR confidence and per turn latency are interactive build assumptions, not measured on a live call. No live Twilio number is provisioned yet.</p>
+        <div class="debugmeta" id="telephony-debug-meta" aria-live="polite"></div>
+        <div id="telephony-debug-turns" aria-live="polite"></div>
+        <p class="monitorfine" id="telephony-debug-summary"></p>
+        <p class="monitorfine">Confidence policy: below 35% ShopVoice reprompts once, then books a callback. Between 35% and 65% the readback and keypad confirm carry the decision. The kitchen never cooks a guessed order. Machine readable at <code>GET /api/monitor/telephony-debug</code>.</p>
+      </div>
+    </section>
+
+    <section class="elite reveal" aria-labelledby="relay-title">
+      <p class="eyebrow">WHY THIS SHAPE</p>
+      <h2 id="relay-title">Built for Conversation Relay, honest before the number.</h2>
+      <p class="sectionnote">Twilio Conversation Relay streams caller prompts in and assistant tokens out over one websocket, with interrupt events that carry exactly what the caller heard. ShopVoice already speaks that shape here, so connecting a live number swaps the transport, not the brain. <a href="/readiness">Twilio number readiness checklist</a>. ASR method, isolation proof, payment fallback, settlement sandbox and the latency waterfall are on the <a href="/proof">proof page</a>.</p>
+      <div class="elitegrid">
+        <article class="elitecard card-truth"><small>TOOL CALLS, NOT PROMPTS</small><h3>Prices come from tools.</h3><p>Menu price check, stock check, bargain floor and confirm run as named tools with visible arguments and results. A caller claiming jollof is 2,000 naira cannot move the menu.</p></article>
+        <article class="elitecard card-bargain"><small>BARGE IN TRUNCATION</small><h3>Cut mid sentence, cleanly.</h3><p>When the caller interrupts, only the heard part counts. The dropped tail is shown struck through and never spoken, then the reply answers the correction.</p></article>
+        <article class="elitecard card-usual"><small>ZERO KEY FALLBACK</small><h3>No keys, still answers.</h3><p>The deterministic parser needs no model key and no network. If a model or the API is down, the counter still prices, floors and confirms the same way.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Monitor is a interactive build until a live Twilio number is connected. Tool numbers are real menu numbers.</span></footer>
+  <script src="/app.js?v=super1224"></script>
+<script src="super.js?v=super1224"></script></body>
+</html>

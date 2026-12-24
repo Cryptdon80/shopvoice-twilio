@@ -1,0 +1,10 @@
+const assert = require("assert");
+const S = require("../super.js");
+const menu = [{id:"jollof",name:"Jollof rice and chicken",price:3500},{id:"zobo",name:"Cold zobo",price:800}];
+assert.strictEqual(S.orderTotal(menu,{jollof:2,zobo:1}).total,7800);
+assert.ok(S.readback(menu,{jollof:2,zobo:1}).includes("7,800"));
+assert.strictEqual(S.orderTotal(menu,{}).total,0);
+const r = S.rushPlan(24,3,1,15);
+assert.strictEqual(r.handledByHand,20); assert.strictEqual(r.missedByHand,4);
+assert.strictEqual(r.callbacks,4); assert.strictEqual(r.slipsParallel,20);
+console.log("shopvoice super tests passed");

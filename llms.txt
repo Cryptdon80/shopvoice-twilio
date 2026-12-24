@@ -1,0 +1,55 @@
+# ShopVoice
+
+ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and orders in English or Nigerian Pidgin. ShopVoice writes the order down, prices it from the menu, reads the total back, and asks the caller to confirm by voice or keypad. The caller can interrupt the readback to pause, cancel, add an item, or correct the order. A correction revises the same slip and asks for a fresh confirmation. Confirmed orders land as tickets on a counter screen: New, Cooking, Ready. Unclear orders, silence after a reprompt, or a caller who says no become Needs callback so the kitchen never cooks a guessed order.
+
+## Pages
+
+- / Home
+- /order Order simulation and confirmation interruption
+- /counter Kitchen counter slips
+- /monitor Live call monitor, Conversation Relay interactive build with transcript, tool calls, latency, barge in truncation, DTMF confirm, latency waterfall and telephony debug panel (preview Call SID, ASR confidence, per turn latency)
+- /report Owner daily report
+- /menu Menu prices and demo stock
+- /readiness Twilio number readiness updated checklist with status at a glance, env and config validation, webhook signature readiness, go live steps, telephony debug and payment settlement sandbox, no live number yet
+- /proof ASR methodology and results, synthetic noisy shop acoustic robustness, isolation and idempotency architecture proof, payment link fallback prepared not sent, payment settlement sandbox prepared on the roadmap, telephony debug panel, interactive build latency waterfall
+
+## Honest status
+
+- The counter screen shows seeded demo orders, labelled as seeded.
+- The Simulate call button runs the same order parser as the Twilio webhook. It is not a live phone call.
+- WhatsApp receipt preview shows the exact prepared message, labelled Prepared, not sent, until a Twilio WhatsApp sender is configured and the caller opted in. Send stays disabled with the reason shown.
+- Counter, report and monitor APIs require a server issued shop session. Demo reads the labelled demo tenant only and cannot work slips or send receipts.
+- Roadmap: live Twilio number. The webhook path is ready to point a number at: POST /twilio/voice.
+- Enhanced Twilio speech recognition is off by default and only enabled with TWILIO_ENHANCED_SPEECH=true because it may cost extra.
+- The monitor runs Conversation Relay shaped events in a browser interactive build. Roadmap: live Relay number. Deterministic fallback needs zero API keys.
+- Nigerian ASR benchmark is synthetic: 24 hand written mishearing lines, WER 60.8% raw and 6.3% after menu aware normalization, exact items and totals 24 of 24. On the roadmap Twilio calls, not real caller recordings.
+- Call drop and webhook retry idempotency run per CallSid. A terminal status callback turns an unconfirmed slip into Needs callback and never duplicates a slip. Proven with synthetic payloads.
+- Receipt dispatch is externalized with an idempotency key. Repeat presses dispatch once. Failure stays Prepared, not sent.
+- Payment link fallback is prepared, not sent. No payment provider is configured, so there is no real link, send is disabled, and the fallback is pay at the counter quoting the order number. Card details are never taken on the voice call.
+- Latency waterfall timings are interactive build assumptions, not measured live call latency. Tool stages total 156 ms in the interactive build.
+- Telephony debug panel is interactive build only: Call SID CA-preview-shopvoice-001 is preview, ASR confidence and per turn latency are interactive build assumptions.
+- Payment settlement sandbox is prepared, on the roadmap. A sandbox webhook can mark a confirmed slip PAID in sandbox only, on the roadmap money. No payment provider is connected.
+- Noisy shop benchmark is synthetic: generator hum, market chatter and traffic at +15 to -5 dB SNR, modelled transcript damage, 1,800 trials, parser exactness and fallback clarification per profile. Not recorded audio, no speech engine ran.
+- Live number config checks run at GET /api/readiness/live and npm run check:live, presence and format only, no secret shown. Webhook signature validation is implemented and enforces with TWILIO_VALIDATE_SIGNATURE=true plus the auth token. Config ready for a test call is on the roadmap.
+
+## Routes
+
+- GET /health
+- GET /api/menu
+- GET /api/orders (shop session required, tenant scoped)
+- GET /api/report (shop session required, tenant scoped)
+- POST /api/simulate
+- POST /api/orders/:id/confirm
+- POST /api/orders/:id/status (owner session required)
+- POST /api/orders/:id/receipt/send (owner session required, refuses until WhatsApp sender configured and caller opted in)
+- POST /twilio/voice
+- POST /twilio/order
+- POST /twilio/confirm
+- POST /twilio/status (call status callback, drop and duplicate safe)
+- GET /api/asr/benchmark (synthetic benchmark, labelled)
+- GET /api/asr/noise-benchmark (synthetic noisy shop benchmark, labelled, no recorded audio)
+- GET /api/readiness/live (live number config readiness, no secrets, on the roadmap)
+- GET /api/proof (ASR method and results, noise benchmark, live readiness, architecture proof, payment fallback state, latency waterfall, honest flags)
+- GET /api/monitor/session (shop session required)
+- POST /api/monitor/simulate (shop session required)
+- POST /api/monitor/relay-event (shop session required, mock interactive build intake)

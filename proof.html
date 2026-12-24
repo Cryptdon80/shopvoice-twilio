@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en" data-sleek="voice" data-mechanism="landbook">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proof | ShopVoice</title>
+  <meta name="description" content="ShopVoice proof page: synthetic Nigerian ASR methodology and results, synthetic noisy shop acoustic robustness, tenant isolation and idempotency architecture proof, payment link fallback prepared not sent, payment settlement sandbox, telephony debug panel, and the interactive build latency waterfall. No live Twilio number yet.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css?v=super1224">
+  <script>document.documentElement.classList.add("js");</script><style>:root{--sleek-accent:#ff7a45}</style>
+<link rel="stylesheet" href="super.css?v=super1224"></head>
+<body data-page="proof">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/proof" aria-current="page" class="active">Proof</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="burger-lines" d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="burger-x" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" aria-hidden="true" inert hidden><a href="/"><span>Home</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/#cycle-tools"><span>Allergy guard</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/order"><span>Order</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/counter"><span>Counter</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/monitor"><span>Monitor</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/report"><span>Report</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/menu"><span>Menu</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/proof" aria-current="page" class="active"><span>Proof</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/signin"><span>Sign in</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <main id="top">
+    <section class="pagehero reveal">
+      <p class="proofpill"><span class="dot"></span>PROOF · ASR BENCHMARK · PREVIEW LATENCY</p>
+      <h1>Show the working.<br>Label the limits.</h1>
+      <p class="highlight"><mark>Method first. Numbers second. Claims last.</mark></p>
+      <p class="sub">Five things a judge can check without taking our word for it: how the Nigerian ASR benchmark is scored and what it found, how the parser holds up when the shop is noisy, how tenant isolation and idempotency hold, what the payment link fallback and settlement sandbox really do today, and where time goes in the preview call. No live Twilio number is provisioned yet, no receipt or payment link has been sent, no live money has moved, and no latency or ASR confidence here was measured on a real call.</p>
+      <span class="pagebadge">Reproduce it: GET /api/proof</span>
+    </section>
+
+    <section class="proofsection reveal" id="asr" aria-labelledby="asr-title">
+      <p class="eyebrow">01 · ASR METHODOLOGY AND RESULTS</p>
+      <h2 id="asr-title">Synthetic Nigerian ASR benchmark, labelled synthetic.</h2>
+      <p class="sectionnote">Synthetic benchmark. Hand written mishearings, on the roadmap Twilio calls and not real caller recordings. It is a repeatable parser benchmark, so regressions are caught before a real number exists. It is not a production speech recognition result.</p>
+
+      <div class="proofgrid">
+        <article class="proofcard">
+          <h3>Methodology</h3>
+          <ol class="proofsteps">
+            <li><strong>Corpus.</strong> 24 hand written Nigerian and Pidgin order lines. Each case pairs the reference line the caller meant, in menu words, with a synthetic ASR hypothesis full of common mishearings, plus the exact expected menu items and menu total.</li>
+            <li><strong>Score.</strong> Word error rate is substitutions plus deletions plus insertions, divided by reference words, using word level Levenshtein.</li>
+            <li><strong>Two passes.</strong> Raw WER scores the hypothesis exactly as written. Normalized WER scores it after the same menu aware phonetic fixes the parser uses, plus Pidgin quantity mapping such as wan to one and tu to two.</li>
+            <li><strong>Parse exactness, separately.</strong> A line counts only when the parser returns the exact expected items and the exact menu total. Prices always come from the menu, never from the caller.</li>
+            <li><strong>Negative controls.</strong> Five ambiguous lines sit outside WER scoring. Unknown or ambiguous speech must price nothing and go to clarification or callback.</li>
+            <li><strong>Menu wording rule.</strong> Swallow with efo riro is never counted as one efo riro, and amala is counted in wraps, in the corpus, the voice readback, the slip and the receipt.</li>
+          </ol>
+        </article>
+
+        <article class="proofcard proofresults">
+          <h3>Results on the synthetic corpus</h3>
+          <div class="werbar"><span>Raw hypothesis</span><strong>60.8%</strong></div>
+          <div class="wer-track" aria-hidden="true"><i class="wer-raw" style="width:60.8%"></i></div>
+          <p class="proofnote">87 errors on 143 reference words: 70 substitutions, 2 deletions, 15 insertions.</p>
+          <div class="werbar"><span>After menu aware normalization</span><strong>6.3%</strong></div>
+          <div class="wer-track" aria-hidden="true"><i class="wer-norm" style="width:6.3%"></i></div>
+          <p class="proofnote">9 errors on 143 reference words: 5 substitutions, 4 deletions, 0 insertions. The remaining errors are mostly valid counter wording that differs from the reference, such as dodo for fried plantain. The parser knows the alias, so the order still prices exactly.</p>
+          <ul class="proofstats">
+            <li><strong>24 of 24</strong><span>exact menu items</span></li>
+            <li><strong>24 of 24</strong><span>exact menu totals</span></li>
+            <li><strong>5 of 5</strong><span>ambiguous controls correctly unpriced</span></li>
+          </ul>
+          <p class="proofnote">Controls: two rice, swallow, one soup, two sushi, abeg food. None of them prices a dish.</p>
+          <p class="proofnote">Reproduce with <code>npm run benchmark:asr</code> or <code>GET /api/asr/benchmark</code>. Full method in <code>docs/asr-benchmark.md</code>.</p>
+        </article>
+      </div>
+
+      <div class="proofcard">
+        <h3>Worked examples, reference to hypothesis to normalized</h3>
+        <div class="asrexamples">
+          <div><small>REFERENCE</small><p>two wraps of amala with ewedu plus swallow with efo riro</p><small>SYNTHETIC HYPOTHESIS</small><p>tu wraps of a mala with ewe do plus swallow with e forero</p><small>NORMALIZED, PRICED</small><p>two wraps of amala with ewedu plus swallow with efo riro · &#8358;9,200</p></div>
+          <div><small>REFERENCE</small><p>abeg two jollof and one cold zobo</p><small>SYNTHETIC HYPOTHESIS</small><p>abeg tu joloff and wan cold zo bo</p><small>NORMALIZED, PRICED</small><p>abeg two jollof and one cold zobo · &#8358;7,800</p></div>
+          <div><small>REFERENCE</small><p>swallow with egusi</p><small>SYNTHETIC HYPOTHESIS</small><p>swallow with e go see</p><small>NORMALIZED, PRICED</small><p>swallow with egusi · &#8358;3,200</p></div>
+        </div>
+        <h3>What this does not prove</h3>
+        <ul class="prooflist">
+          <li>It does not prove Twilio speech recognition hears Nigerian callers at 6.3% WER. The hypotheses were written by hand, not produced by Twilio.</li>
+          <li>It does not cover accents, bad lines, code switching mid sentence, or dishes outside the Mama T menu. Background noise is covered separately below, also synthetic, also not recorded audio.</li>
+          <li>The honest next step is consented recordings from real Nigerian callers through the actual Twilio speech path, scored with this same code and reported with the sample size.</li>
+        </ul>
+      </div>
+    </section>
+
+
+    <section class="proofsection reveal" id="noise" aria-labelledby="noise-title">
+      <p class="eyebrow">02 · NOISY SHOP ACOUSTIC ROBUSTNESS, SYNTHETIC</p>
+      <h2 id="noise-title">Generator, market, traffic. Labelled synthetic.</h2>
+      <p class="sectionnote">Synthetic noisy shop benchmark. Modelled transcript damage at labelled SNR levels, not recorded audio, on the roadmap Twilio calls and not real caller recordings. No audio was recorded, mixed or played, and no speech engine ran. Each SNR level sets how aggressively a seeded corruption model damages the written order line, using the failure shapes each noise type causes. The damaged transcript then runs through the real parser and menu aware normalizer.</p>
+
+      <div class="proofgrid">
+        <article class="proofcard">
+          <h3>Noise profiles</h3>
+          <ul class="prooflist">
+            <li><strong>Generator hum.</strong> Steady low frequency hum. Function words drop, dish names bend to a mala with ewe do and swallow with e forero, quantities bend or drop. The normalizer repairs most bends.</li>
+            <li><strong>Market chatter.</strong> Competing speech, the hardest profile because the noise is also words. Background fragments insert, a neighbour quantity swaps in, the tail truncates, and at low SNR a background dish can insert.</li>
+            <li><strong>Traffic and horns.</strong> Transient bursts delete a span of one to three words, then quiet. Exactness holds longer than chatter, then falls off a cliff when a burst lands on the dish.</li>
+          </ul>
+          <p class="proofnote">SNR guide: +15 dB speech well above the noise, +5 dB busy shop level, 0 dB speech and noise level, -5 dB noise above speech. 24 reference lines, 3 profiles, 5 SNR levels, 5 seeded draws per cell: 1,800 synthetic trials, 120 per table row. Menu rules hold inside the noise: swallow with efo riro is never counted as one efo riro, and amala is counted in wraps.</p>
+        </article>
+        <article class="proofcard">
+          <h3>Fallback clarification behaviour</h3>
+          <ul class="prooflist">
+            <li><strong>Exact, confidence 0.35 or above:</strong> readback with items and menu total, talk yes or press 1, talk no or press 2 for callback. Corrections revise the same slip.</li>
+            <li><strong>Confidence below 0.35:</strong> reprompt once with an example, two jollof and one cold zobo. A second unclear turn becomes Needs callback.</li>
+            <li><strong>Unpriced:</strong> clarification reprompt once, then Needs callback. The kitchen does not act on a guess.</li>
+            <li><strong>Partial or wrong:</strong> the readback says exactly what was heard, including a background dish chatter inserted. The caller corrects it, says no, or presses 2. No yes, no cooking.</li>
+          </ul>
+          <p class="proofnote">Keypad is part of the fallback. In noise, press 1 and press 2 survive when yes and no do not, and barge in lets the caller interrupt a wrong readback.</p>
+        </article>
+      </div>
+
+      <div class="proofcard">
+        <h3>Parser and normalizer accuracy by profile and SNR, synthetic</h3>
+        <div class="noisetablewrap">
+          <table class="noisetable">
+            <thead><tr><th>SNR</th><th>Exact</th><th>Partial</th><th>Wrong</th><th>Unpriced</th><th>Normalized WER</th><th>Mean synthetic confidence</th><th>Reprompt first</th></tr></thead>
+            <tbody>
+              <tr class="noisegroup"><th colspan="8">Generator hum</th></tr>
+              <tr><td>+15 dB</td><td><strong>91.7%</strong></td><td>5.8%</td><td>0%</td><td>2.5%</td><td>4.1%</td><td>0.88</td><td>2.5%</td></tr>
+              <tr><td>+10 dB</td><td><strong>81.7%</strong></td><td>16.7%</td><td>0%</td><td>1.7%</td><td>10.8%</td><td>0.81</td><td>1.7%</td></tr>
+              <tr><td>+5 dB</td><td><strong>70%</strong></td><td>25%</td><td>0%</td><td>5%</td><td>18.7%</td><td>0.66</td><td>5%</td></tr>
+              <tr><td>0 dB</td><td><strong>64.2%</strong></td><td>24.2%</td><td>0%</td><td>11.7%</td><td>31.9%</td><td>0.49</td><td>11.7%</td></tr>
+              <tr><td>-5 dB</td><td><strong>53.3%</strong></td><td>31.7%</td><td>0%</td><td>15%</td><td>38.6%</td><td>0.32</td><td>85.8%</td></tr>
+              <tr class="noisegroup"><th colspan="8">Market chatter</th></tr>
+              <tr><td>+15 dB</td><td><strong>85%</strong></td><td>2.5%</td><td>7.5%</td><td>5%</td><td>9.5%</td><td>0.84</td><td>5%</td></tr>
+              <tr><td>+10 dB</td><td><strong>76.7%</strong></td><td>5%</td><td>13.3%</td><td>5%</td><td>11.2%</td><td>0.76</td><td>5%</td></tr>
+              <tr><td>+5 dB</td><td><strong>47.5%</strong></td><td>14.2%</td><td>23.3%</td><td>15%</td><td>30.2%</td><td>0.64</td><td>15%</td></tr>
+              <tr><td>0 dB</td><td><strong>36.7%</strong></td><td>17.5%</td><td>28.3%</td><td>17.5%</td><td>45%</td><td>0.45</td><td>17.5%</td></tr>
+              <tr><td>-5 dB</td><td><strong>24.2%</strong></td><td>19.2%</td><td>27.5%</td><td>29.2%</td><td>54.5%</td><td>0.29</td><td>94.2%</td></tr>
+              <tr class="noisegroup"><th colspan="8">Traffic and horns</th></tr>
+              <tr><td>+15 dB</td><td><strong>90%</strong></td><td>7.5%</td><td>0%</td><td>2.5%</td><td>6.2%</td><td>0.86</td><td>2.5%</td></tr>
+              <tr><td>+10 dB</td><td><strong>72.5%</strong></td><td>15.8%</td><td>0%</td><td>11.7%</td><td>13.4%</td><td>0.78</td><td>11.7%</td></tr>
+              <tr><td>+5 dB</td><td><strong>60.8%</strong></td><td>19.2%</td><td>0%</td><td>20%</td><td>23.8%</td><td>0.66</td><td>20%</td></tr>
+              <tr><td>0 dB</td><td><strong>37.5%</strong></td><td>33.3%</td><td>0%</td><td>29.2%</td><td>38.6%</td><td>0.48</td><td>29.2%</td></tr>
+              <tr><td>-5 dB</td><td><strong>30.8%</strong></td><td>30%</td><td>0%</td><td>39.2%</td><td>46.2%</td><td>0.31</td><td>90%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="proofnote">Exact, partial, wrong and unpriced sum to 100% in each row. Across all 1,800 synthetic trials: 61.5% exact, 17.8% partial, 6.7% wrong, 14% unpriced. By profile: generator hum 72.2% exact, traffic and horns 58.3%, market chatter 54%.</p>
+        <ul class="prooflist">
+          <li>Market chatter is the only profile that prices wrong extras, because the noise is also words. Generator hum and traffic lose items instead, landing in partial or unpriced, which clarification and readback handle more safely.</li>
+          <li>At busy shop level, +5 dB, exact is 70% under generator hum, 60.8% under traffic and 47.5% under market chatter. The rest goes to readback correction, clarification or callback, not silent cooking.</li>
+          <li>At -5 dB the system mostly stops pricing the first attempt: reprompt first is 85.8% to 94.2%. A callback slip beats a guessed order.</li>
+          <li>Worked wrong example, market chatter at +15 dB: reference abeg two jollof and one cold zobo, damaged transcript abeg three jollof and one cold zobo. Counted wrong, priced 11,300 naira, and the readback says three jollof out loud for the caller to correct.</li>
+        </ul>
+        <h3>Method limits</h3>
+        <ul class="prooflist">
+          <li>SNR is a simulation parameter that controls transcript damage, not a measured signal to noise ratio from a microphone in the shop. Synthetic confidence is modelled, not Twilio Confidence output.</li>
+          <li>Real Twilio speech recognition may fail differently, better on some lines and worse on others. Menu hints may resist chatter insertions better than this model, and a bad phone line may hurt more than any profile here.</li>
+          <li>Partial and wrong parses rely on the caller catching the readback, so they count as not exact. A caller who presses 1 without listening can still confirm a wrong order.</li>
+          <li>Honest next step: consented recordings from real Nigerian callers in a noisy shop, or the same lines through the live Twilio speech path once a number exists, scored with this same code and reported with the sample size.</li>
+        </ul>
+        <p class="proofnote">Reproduce with <code>npm run benchmark:noise</code> or <code>GET /api/asr/noise-benchmark</code>. Full method, profiles and limits in <code>docs/noise-benchmark.md</code>.</p>
+      </div>
+    </section>
+
+    <section class="proofsection reveal" id="architecture" aria-labelledby="arch-title">
+      <p class="eyebrow">03 · ISOLATION AND IDEMPOTENCY ARCHITECTURE PROOF</p>
+      <h2 id="arch-title">Every claim names its mechanism, its test, its limit.</h2>
+      <p class="sectionnote">The flow a call takes, and where each guard sits. Caller input is never trusted for tenant, price, or confirmation state.</p>
+      <ol class="archflow" aria-label="Architecture flow">
+        <li><strong>Twilio webhook</strong><span>CallSid, speech, keypad. Tenant mapped server side from the called number, never from the caller.</span></li>
+        <li><strong>Call session</strong><span>One session per CallSid. Event fingerprints record each outcome, so retries replay instead of repeating.</span></li>
+        <li><strong>Menu brain</strong><span>Parser, menu prices, stock, Mama floor. Caller claimed prices cannot move the menu.</span></li>
+        <li><strong>Tenant slip</strong><span>Order stored under one tenant. Lists, reports, monitor, confirm, status and receipt are scoped to the session tenant.</span></li>
+        <li><strong>Dispatch outbox shape</strong><span>Receipt and payment link carry idempotency keys hashed from tenant, order and exact message. Sent needs a provider SID.</span></li>
+      </ol>
+      <div class="proofgrid" id="arch-cards">
+        <article class="proofcard"><h3>One shop cannot see or work another shop slips</h3><p><strong>Mechanism.</strong> Server issued session carries one tenant id. Every order list, report, monitor read, confirm, status change and receipt send is scoped to that tenant, even when the other slip id is known. Demo tenant is read only. Forged or tampered tokens resolve to no tenant.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/tenant-isolation.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Sessions and orders live in memory. A restart clears them. A real deployment needs durable storage before shops rely on it.</p></article>
+        <article class="proofcard"><h3>A retried webhook never duplicates a slip or an item</h3><p><strong>Mechanism.</strong> One call session per CallSid records each event fingerprint and its outcome. A retried order returns the same readback. A retried correction, yes, no or cancel returns the recorded outcome without applying twice, so an add correction can never add twice.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/call-drop.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Proven with synthetic webhook payloads. Live proof needs a real call, plus Twilio signature validation before a CallSid is trusted.</p></article>
+        <article class="proofcard"><h3>A dropped call cannot leave a guessed order cooking</h3><p><strong>Mechanism.</strong> A terminal status callback closes the call session. An unconfirmed slip becomes Needs callback, a confirmed slip stays with the kitchen, a cancelled slip stays cancelled, duplicates change nothing, and late confirmation after a drop cannot resurrect the slip.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/call-drop.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Sessions are retained in memory for 24 hours. Roadmap: the same record in a database.</p></article>
+        <article class="proofcard"><h3>A receipt dispatches at most once, sent only with a Twilio SID</h3><p><strong>Mechanism.</strong> Dispatch sits behind an injectable transport with an idempotency key hashed from tenant, order and exact message. Concurrent presses coalesce into one dispatch, a repeat press returns the recorded message SID, and failure or a reply with no SID stays Prepared, not sent.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/receipt-dispatch.test.js</code></p><p class="proofnote"><strong>Limit.</strong> The in flight guard and attempt record are in memory. Roadmap: a durable outbox row keyed by the idempotency key before dispatch.</p></article>
+        <article class="proofcard"><h3>Caller numbers and secrets never leave in order payloads</h3><p><strong>Mechanism.</strong> Public order payloads strip callerPhone, CallSid and raw dispatch internals. Slips show a masked number. Idempotency keys are hashes and carry no number or secret. Slip retention is capped per tenant, so one busy shop cannot push another shop slips out of memory.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/tenant-isolation.test.js</code>, <code>test/receipt-dispatch.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Masking is display safety, not encryption at rest. Durable storage must encrypt caller numbers.</p></article>
+        <article class="proofcard"><h3>Settlement settles in sandbox only, never as live money</h3><p><strong>Mechanism.</strong> A confirmed order gets a sandbox reference hashed from tenant, order and amount. The sandbox webhook must declare sandbox, match reference, amount in kobo and currency exactly, and settles once. Duplicates replay, mismatches settle nothing, and the state reads PAID in sandbox only, on the roadmap money.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/payment-settlement.test.js</code></p><p class="proofnote"><strong>Limit.</strong> No payment provider, checkout, card or bank is connected. Signature verification, provider test mode proof, reconciliation and owner KYC come before any live PAID claim.</p></article>
+        <article class="proofcard"><h3>Telephony debug fields exist before the live call, labelled interactive build</h3><p><strong>Mechanism.</strong> The monitor session carries a telephony debug panel with a preview Call SID, ASR confidence per caller turn with the reprompt policy, and latency per turn, from the same interactive build events as the transcript and waterfall.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/telephony-debug.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Call SID, confidence and latency are interactive build assumptions until real Twilio values from a provisioned number replace them.</p></article>
+        <article class="proofcard"><h3>A payment link is prepared, never claimed sent</h3><p><strong>Mechanism.</strong> After confirmation the exact payment message is prepared with the total in naira and kobo. With no provider configured there is no real link, only a labelled placeholder, send stays disabled, and the fallback is pay at the counter quoting the order number.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/payment-link.test.js</code></p><p class="proofnote"><strong>Limit.</strong> No payment provider or dispatch exists yet. A configured template fills the preview link only. It does not prove the link was created, sent, or paid.</p></article>
+      </div>
+    </section>
+
+    <section class="proofsection reveal" id="payment" aria-labelledby="payment-title">
+      <p class="eyebrow">04 · PAYMENT LINK FALLBACK AND SETTLEMENT SANDBOX</p>
+      <h2 id="payment-title">Prepared, honest, not sent. Sandbox ready.</h2>
+      <p class="sectionnote">A voice call is the wrong place to collect card details. After the caller confirms, the fallback is a payment link on WhatsApp or SMS. Today that message is only prepared. No payment provider is configured, so there is no real link, send is disabled, and the caller pays at the counter quoting the order number. The kitchen ticket never waits on a link that was never sent.</p>
+      <div class="proofgrid">
+        <article class="proofcard">
+          <h3>Exact prepared message, seeded demo order SV-1042</h3>
+          <p><span class="receiptbadge">Payment link prepared, not sent</span></p>
+          <pre class="proofpre">Mama T Kitchen order SV-1042
+2 x Jollof rice and chicken: &#8358;7,000
+1 x Cold zobo: &#8358;800
+Total: &#8358;7,800
+Pay &#8358;7,800 here: [payment link not created yet]
+If the link does not open, pay at the counter when you collect. Quote your order number.</pre>
+          <button class="receiptsend" type="button" disabled aria-disabled="true">Send payment link</button>
+          <p class="proofnote">Send is off. There is no payment provider or dispatch wired yet, so nothing here can be sent or charged.</p>
+        </article>
+        <article class="proofcard">
+          <h3>Why it cannot send today</h3>
+          <ul class="prooflist">
+            <li>No payment provider is configured yet (<code>SHOPVOICE_PAYMENT_LINK_TEMPLATE</code> is not set), so no real payment link exists for this order. Amount prepared: &#8358;7,800, which is 780,000 kobo, currency NGN.</li>
+            <li>Caller opt in for WhatsApp or SMS messages is not recorded for this order. Payment links need opt in first, the same as receipts.</li>
+            <li>No payment link dispatch is wired yet. This preview cannot be sent from ShopVoice today, and every counter slip shows the same prepared state.</li>
+          </ul>
+          <h3>What changes when a provider is wired</h3>
+          <ul class="prooflist">
+            <li>The owner sets an https template containing <code>{orderId}</code>, optionally <code>{amountKobo}</code> and <code>{totalNaira}</code>. Plain http, embedded credentials, unknown placeholders and shared links without an order id are refused.</li>
+            <li>The preview then shows that exact link, still labelled prepared, not sent, until dispatch exists, the caller opted in, and the provider confirms the link for this order and amount.</li>
+            <li>Dispatch keys on an idempotency hash of tenant, order, amount and exact message, so a repeat press cannot send two links for one order.</li>
+          </ul>
+        </article>
+      </div>
+      <div class="proofgrid">
+        <article class="proofcard" id="settlement-sandbox">
+          <h3>Payment settlement sandbox, prepared on the roadmap</h3>
+          <p><span class="receiptbadge">Payment settlement sandbox prepared, on the roadmap</span></p>
+          <p>Every confirmed counter slip now carries a sandbox settlement reference beside the payment link preview. Pressing <strong>Simulate sandbox webhook</strong> on the slip posts a preview <code>payment.success</code> event to <code>POST /api/payment/sandbox/webhook</code>, and the slip flips to <strong>PAID in sandbox only, on the roadmap money</strong>.</p>
+          <pre class="proofpre">{
+  "sandbox": true,
+  "event": "payment.success",
+  "reference": "SVPAY-SANDBOX-...",
+  "amountKobo": 780000,
+  "currency": "NGN"
+}</pre>
+          <p class="proofnote">The endpoint is session guarded and tenant scoped. A payload claiming live is refused. A wrong amount, wrong currency or unknown reference settles nothing. A duplicate webhook replays the recorded outcome and never settles twice.</p>
+        </article>
+        <article class="proofcard">
+          <h3>What sandbox PAID does not mean</h3>
+          <ul class="prooflist">
+            <li>No payment provider is connected. There is no checkout, no card entry, no bank movement and no payout behind a sandbox PAID.</li>
+            <li>The sandbox verifies no signature, because it holds no provider secret. That is exactly why it refuses live claims.</li>
+            <li>Live settlement needs, in order: provider test mode, a signature verified webhook endpoint, reference, amount and currency reconciliation, one test payment proven end to end, then owner KYC and live keys. Card and identity steps stay with the owner.</li>
+            <li>Until then the kitchen rule is unchanged: pay at the counter quoting the order number, and the ticket never waits on money that has not really arrived.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="proofsection reveal" id="latency" aria-labelledby="latency-title">
+      <p class="eyebrow">05 · LATENCY WATERFALL</p>
+      <h2 id="latency-title">Where time goes in the preview call.</h2>
+      <p class="sectionnote">Interactive build latency waterfall. Stage timings are assumptions, not measured live call latency. One bar per timed stage, placed where it falls in the 6.1 second preview call on the <a href="/monitor">monitor</a>. Tool stages run the real menu brain, only their durations are assumed. First token bars overlap the tool bars because the assistant starts streaming while tools finish.</p>
+      <div class="proofcard waterfallcard">
+          <div class="wfrow"><span class="wflabel">Speech to text final</span><span class="wftrack"><i class="wfbar wf-speech" style="left:1.8%;width:5.1%"></i></span><span class="wfms">310 ms</span></div>
+          <div class="wfrow"><span class="wflabel">Tool: menu price check</span><span class="wftrack"><i class="wfbar wf-tool" style="left:12.5%;width:0.7%"></i></span><span class="wfms">42 ms</span></div>
+          <div class="wfrow"><span class="wflabel">Tool: stock check</span><span class="wftrack"><i class="wfbar wf-tool" style="left:13.6%;width:0.6%"></i></span><span class="wfms">28 ms</span></div>
+          <div class="wfrow"><span class="wflabel">Time to first token</span><span class="wftrack"><i class="wfbar wf-assistant" style="left:9.1%;width:6.3%"></i></span><span class="wfms">386 ms</span></div>
+          <div class="wfrow"><span class="wflabel">Barge in detected, playback cut</span><span class="wftrack"><i class="wfbar wf-barge_in" style="left:34.3%;width:1.9%"></i></span><span class="wfms">118 ms</span></div>
+          <div class="wfrow"><span class="wflabel">Tool: bargain floor</span><span class="wftrack"><i class="wfbar wf-tool" style="left:39.0%;width:0.6%"></i></span><span class="wfms">35 ms</span></div>
+          <div class="wfrow"><span class="wflabel">First token after interrupt</span><span class="wftrack"><i class="wfbar wf-assistant" style="left:35.7%;width:5.6%"></i></span><span class="wfms">342 ms</span></div>
+          <div class="wfrow"><span class="wflabel">Keypad to confirm</span><span class="wftrack"><i class="wfbar wf-keypad" style="left:69.6%;width:1.0%"></i></span><span class="wfms">64 ms</span></div>
+          <div class="wfrow"><span class="wflabel">Tool: confirm order</span><span class="wftrack"><i class="wfbar wf-tool" style="left:72.1%;width:0.8%"></i></span><span class="wfms">51 ms</span></div>
+          <div class="wfrow"><span class="wflabel">Time to first token, closing</span><span class="wftrack"><i class="wfbar wf-assistant" style="left:69.2%;width:4.9%"></i></span><span class="wfms">298 ms</span></div>
+        <p class="proofnote">Tool stages total 156 ms across menu price check, stock check, bargain floor and confirm order. Longest stage: time to first token, 386 ms. Barge in cut: 118 ms.</p>
+      </div>
+      <div class="proofgrid">
+        <article class="proofcard"><h3>Design budgets, not measured results</h3><ul class="prooflist"><li>Time to first token: budget 500 ms, interactive build 386 ms.</li><li>Barge in cut: budget 200 ms, interactive build 118 ms. Playback must stop fast enough that the caller correction is what gets answered.</li><li>All tool calls in one call: budget 250 ms, interactive build 156 ms. Menu, stock, floor and confirm are local deterministic tools, so this should hold without a model key.</li></ul></article>
+        <article class="proofcard" id="telephony-debug"><h3>Telephony debug panel, interactive build</h3><p>The <a href="/monitor">monitor</a> now ends with a telephony debug panel: Call SID <code>CA-preview-shopvoice-001</code> preview, direction, status, masked caller, ASR confidence per caller turn, and latency per turn with its label. Confidence below 35% reprompts once, then books a callback, the same policy as the voice webhook.</p><p class="proofnote">Machine readable at <code>GET /api/monitor/telephony-debug</code> with a shop session, and inside <code>GET /api/proof</code>. Every value is a interactive build assumption until a real call replaces it.</p></article>
+        <article class="proofcard"><h3>How this becomes measured</h3><p>After a live number is connected, replace each assumed duration with the measured stage time from real calls and report the sample size. Until then every bar stays labelled interactive build, and no production latency claim is made anywhere in ShopVoice.</p><p class="proofnote">Machine readable version: <code>GET /api/proof</code> and the <code>latencyWaterfall</code> field of the monitor session.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Synthetic ASR, interactive build latency, prepared messages. Nothing sent, no live number yet.</span></footer>
+  <script src="/app.js?v=super1224"></script>
+<script src="super.js?v=super1224"></script></body>
+</html>

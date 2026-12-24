@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-sleek="voice" data-mechanism="landbook">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Place order | ShopVoice</title>
+  <meta name="description" content="Place a preview ShopVoice order, interrupt the confirmation, correct it, and confirm before the kitchen sees it.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css?v=super1224">
+  <script>document.documentElement.classList.add("js");</script><style>:root{--sleek-accent:#ff7a45}</style>
+<link rel="stylesheet" href="super.css?v=super1224"></head>
+<body data-page="order">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order" aria-current="page" class="active">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/proof">Proof</a><a href="/signin">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="burger-lines" d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="burger-x" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" aria-hidden="true" inert hidden><a href="/"><span>Home</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/#cycle-tools"><span>Allergy guard</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/order" aria-current="page" class="active"><span>Order</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/counter"><span>Counter</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/monitor"><span>Monitor</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/report"><span>Report</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/menu"><span>Menu</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/proof"><span>Proof</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/signin"><span>Sign in</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <main id="top">
+<section class="hero" id="order-demo">
+      <div class="herocopy">
+        <p class="proofpill"><span class="dot" aria-hidden="true"></span>TWILIO VOICE · ENGLISH + PIDGIN · LAGOS</p>
+        <h1>Talk am.<br>We write am down.</h1>
+        <p class="highlight"><mark>Interrupt. Correct. Confirm.</mark></p>
+        <p class="sub">Say the order the way you would at the counter. ShopVoice prices it from the menu, reads it back, and listens while it talks. Say wait, add one zobo, or no be two, and the slip changes before the kitchen sees it.</p>
+
+        <div class="callcard">
+          <div>
+            <small>TRY THE DEMO CALL</small>
+            <strong class="typedline"><span id="typed" aria-hidden="true">&ldquo;Abeg, two jollof and one cold zobo.&rdquo;</span><span class="caret" aria-hidden="true"></span><span class="sr-only">Example orders rotate here, starting with two jollof and one cold zobo.</span></strong>
+            <span class="callnote">Same parser as the Twilio webhook. Not a live call.</span>
+          </div>
+          <button id="demo" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.6 3.5c.3-.7 1.2-1 1.9-.6l2 1.2c.6.4.9 1.1.6 1.8L10.2 8c1 2 2.7 3.7 4.7 4.7l2.1-.9c.7-.3 1.4 0 1.8.6l1.2 2c.4.7.1 1.6-.6 1.9l-1.5.7c-.5.2-1 .3-1.5.1C11.4 15.5 8.5 12.6 6.9 7.6c-.2-.5-.1-1 .1-1.5l.6-1.6z" fill="currentColor" transform="translate(1.5 2) scale(.92)"/></svg>
+            Simulate call
+          </button>
+        </div>
+
+        <div class="examples" aria-label="More example orders">
+          <button type="button" data-phrase="Oya, two wraps of amala with ewedu, plus swallow with efo riro">Amala wraps, efo riro swallow</button>
+          <button type="button" data-phrase="No be two, na three jollof and one fried rice">Correct my order</button>
+          <button type="button" data-phrase="Hello, are you open?">Unclear order</button>
+          <button type="button" data-phrase="Na my usual abeg">My usual</button>
+          <button type="button" data-phrase="Keep am for me, two wraps of amala with ewedu, I go come by 6pm">Keep am till 6pm</button>
+          <button type="button" data-phrase="Abeg two jollof and one cold zobo, I go pay 6000 last">Bargain with me</button>
+          <button type="button" data-phrase="I hear say jollof na 2000, give me one jollof">Wrong price claim</button>
+          <button type="button" data-phrase="Give me two beans porridge">Beans don finish</button>
+        </div>
+
+        <p id="reply" class="reply" aria-live="polite"></p>
+        <form class="orderform" id="order-form">
+          <label for="order-text">Type what the caller says</label>
+          <div><input id="order-text" name="order" autocomplete="off" placeholder="Abeg, two jollof and one cold zobo"><button type="submit">Hear order</button></div>
+        </form>
+        <div class="confirmbox" id="confirmbox" hidden>
+          <strong>Caller confirmation</strong>
+          <p id="confirm-note">Say yes, press 1, correct the order, or ask for callback.</p>
+          <div class="confirm-actions">
+            <button type="button" data-confirm="yes">Yes, press 1</button>
+            <button type="button" data-confirm="no">No, press 2</button>
+            <button type="button" data-confirm="change">Wait, add one zobo</button>
+          </div>
+        </div>
+        <ul class="livechecks" aria-label="What every call gets">
+          <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Total read back</li>
+          <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Yes before cooking</li>
+          <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Callback if unclear</li>
+        </ul>
+        <div class="herocounters" aria-label="Verified numbers">
+          <div class="hcount hc-yellow"><strong><span data-count="7800" data-prefix="&#8358;">&#8358;7,800</span></strong><span>demo order read back</span></div>
+          <div class="hcount hc-mint"><strong><span data-count="130" data-verified="tests">130</span>/<span data-verified="tests-total">130</span></strong><span data-verified="tests-label">tests passing, verified 23 Dec 2026</span></div>
+          <div class="hcount hc-pink"><strong><span data-count="9" data-verified="menu">9</span></strong><span>menu items, real prices</span></div>
+        </div>
+      </div>
+
+      <div class="slipwrap">
+        <div class="minicard mini-usual" aria-hidden="true"><span class="pin"></span><small>USUAL MEMORY</small><strong>Na my usual</strong><span>2 jollof + zobo, read back</span></div>
+        <div class="minicard mini-bargain" aria-hidden="true"><span class="pricetag">&#8358;7,100 floor</span><small>BARGAIN</small><strong>Never below Mama floor</strong></div>
+        <div class="minicard mini-keep" aria-hidden="true"><span class="pin pin-pink"></span><small>KEEP AM</small><strong>Pickup 6pm</strong><span>held + 30 min grace</span></div>
+        <span class="floatbadge badge-live" aria-hidden="true"><i></i>Call coming in</span>
+        <span class="floatbadge badge-lang" aria-hidden="true">English + Pidgin</span>
+      <aside class="slip" aria-label="Example order slip">
+        <span class="floatbadge badge-total" aria-hidden="true">Total read back &#8358;7,800</span>
+        <span class="floatbadge badge-confirm" aria-hidden="true">Press 1 to confirm</span>
+        <div class="sliphead">
+          <img src="/logo.svg" alt="" width="30" height="30">
+          <div><strong>Mama T Kitchen</strong><small>Order slip · seeded demo</small></div>
+          <span class="slipno">SV-1042</span>
+        </div>
+        <dl class="sliplines">
+          <div><dt>Caller</dt><dd>+234 803 &bull;&bull;&bull; 2214</dd></div>
+          <div><dt>Heard</dt><dd>&ldquo;Abeg, two jollof and one cold zobo&rdquo;</dd></div>
+          <div><dt>2 &times; Jollof rice and chicken</dt><dd>&#8358;7,000</dd></div>
+          <div><dt>1 &times; Cold zobo</dt><dd>&#8358;800</dd></div>
+          <div class="sliptotal"><dt>Total read back</dt><dd>&#8358;7,800</dd></div>
+          <div><dt>Caller confirmed</dt><dd>Yes, press 1</dd></div>
+          <div><dt>Ticket</dt><dd><span class="status" data-status="New">New</span></dd></div>
+        </dl>
+        <p class="slipfoot">WhatsApp receipt preview on the ticket: Prepared, not sent. Send stays off until a WhatsApp sender is configured and the caller opted in.</p>
+      </aside>
+      </div>
+    </section>
+<div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>Jollof &#8358;3,500</span><span>Amala with ewedu &#8358;3,000</span><span>Dodo &#8358;1,200</span><span>Swallow with egusi &#8358;3,200</span><span>Swallow with efo riro &#8358;3,200</span><span>Fried rice &#8358;3,500</span><span>Beans &#8358;2,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
+        <span>Jollof &#8358;3,500</span><span>Amala with ewedu &#8358;3,000</span><span>Dodo &#8358;1,200</span><span>Swallow with egusi &#8358;3,200</span><span>Swallow with efo riro &#8358;3,200</span><span>Fried rice &#8358;3,500</span><span>Beans &#8358;2,000</span><span>Cold zobo &#8358;800</span><span>Total read back before cooking</span><span>Unclear order becomes a callback</span>
+      </div>
+    </div>
+<section class="elite reveal" id="elite" aria-labelledby="elite-title">
+      <p class="eyebrow">MAMA T RULES, BUILT IN</p>
+      <h2 id="elite-title">Every order earns a yes first.</h2>
+      <p class="sectionnote">Six elite behaviours run in the same parser as the Twilio webhook. Tap any demo phrase above and watch the reply and the counter slip change. Demo memory and demo stock are labelled, never dressed as real customer data.</p>
+      <div class="elitegrid">
+        <article class="elitecard card-truth"><small>01 · TRUTH PRICES</small><h3>Wrong price? Corrected with menu truth.</h3><p>“Jollof na 2,000” gets a calm correction: menu price is &#8358;3,500, and that is the price used. No example discount, no argument.</p></article>
+        <article class="elitecard card-usual"><small>02 · USUAL MEMORY</small><h3>“Na my usual” works for regulars.</h3><p>Seeded demo regular, 6 visits: two jollof and one cold zobo read back for a yes. A caller with no saved usual is never guessed.</p></article>
+        <article class="elitecard card-bargain"><small>03 · BARGAIN FLOOR</small><h3>Bargain, but never below Mama floor.</h3><p>A &#8358;6,000 offer on a &#8358;7,800 order counters at the &#8358;7,100 floor. An offer inside the floor is accepted and the saving is spoken.</p></article>
+        <article class="elitecard card-keep"><small>04 · KEEP AM</small><h3>Reserve it. Pickup time locked.</h3><p>“Keep am for me, I go come by 6pm” becomes a Reserved slip, held till pickup plus 30 minutes grace.</p></article>
+        <article class="elitecard card-pivot"><small>05 · OUT OF STOCK PIVOT</small><h3>Finished? Pivot with permission.</h3><p>Beans porridge is sold out in the demo stock. ShopVoice offers fried plantain instead and waits for yes. No silent swap, ever.</p></article>
+        <article class="elitecard card-report"><small>06 · OWNER REPORT</small><h3>Mama hears her day in one breath.</h3><p>Confirmed money, callbacks, reservations, top item and low stock, spoken plain at close. Live from the counter slips below.</p><a href="/report">Hear today report</a></article>
+      </div>
+    </section>
+<section class="how reveal" id="how" aria-labelledby="how-title">
+      <p class="eyebrow">HOW IT WORKS</p>
+      <h2 id="how-title">One call. One slip. One yes.</h2>
+      <ol class="steps">
+        <li><span class="stepno">1</span><strong>The caller talks</strong><span>English or Pidgin, the way they would at the counter. Corrections count: &ldquo;No be two, na three.&rdquo;</span></li>
+        <li><span class="stepno">2</span><strong>The total is read back</strong><span>Items and price, out loud. The caller says yes or presses 1. No, or 2, stops the ticket.</span></li>
+        <li><span class="stepno">3</span><strong>The kitchen works the slip</strong><span>Mama T moves the ticket from New to Cooking to Ready on the counter screen.</span></li>
+      </ol>
+      <div class="callbackcard reveal">
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3zm0 6.2 5.4 8.8H6.6L12 9.2zM11 12h2v3.4h-2V12zm0 4.4h2V18.4h-2v-2z" fill="currentColor"/></svg>
+        <div>
+          <strong>When it cannot hear clearly, it says so.</strong>
+          <p>Unclear speech, a no, or a press of 2 puts the slip in Needs callback with the caller number kept. Try the Unclear order button above and watch the counter. The kitchen never acts on a guessed order.</p>
+        </div>
+      </div>
+      <p class="nextstep">Roadmap: a live Twilio number tested end to end, then Conversation Relay for a more natural back and forth. Roadmap: live number. <a href="/readiness">Twilio number readiness checklist</a>.</p>
+    </section>
+  </main>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Preview calls use the same parser as the Twilio webhook.</span></footer>
+  <script src="/app.js?v=super1224"></script>
+<script src="super.js?v=super1224"></script></body>
+</html>

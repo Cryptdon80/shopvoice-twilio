@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en" data-sleek="voice" data-mechanism="landbook">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | ShopVoice</title>
+  <meta name="description" content="Sign in to ShopVoice with a WhatsApp code. SMS and a voice call are fallbacks. Judges can try the demo shop with no signup.">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css?v=super1224">
+  <script>document.documentElement.classList.add("js");
+  // Fresh shared link lands Home first, not Menu or Sign in. Tapping
+  // Menu or Sign in inside the site still opens those pages normally.
+  try {
+    var landed = sessionStorage.getItem("shopvoice_landed");
+    var sameSite = document.referrer && new URL(document.referrer).origin === location.origin;
+    if (!landed && !sameSite) location.replace("/");
+    else sessionStorage.setItem("shopvoice_landed", "1");
+  } catch (e) {}
+  </script><style>:root{--sleek-accent:#ff7a45}</style>
+<link rel="stylesheet" href="super.css?v=super1224"></head>
+<body data-page="signin">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
+    <nav class="desknav" aria-label="Main"><a href="/">Home</a><a href="/order">Order</a><a href="/counter">Counter</a><a href="/monitor">Monitor</a><a href="/report">Report</a><a href="/menu">Menu</a><a href="/proof">Proof</a><a href="/signin" aria-current="page" class="active">Sign in</a><span class="live"><i aria-hidden="true"></i>Counter live</span></nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobilemenu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path class="burger-lines" d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="burger-x" d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="mobilemenu" id="mobilemenu" aria-label="Mobile" aria-hidden="true" inert hidden><a href="/"><span>Home</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/#cycle-tools"><span>Allergy guard</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/order"><span>Order</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/counter"><span>Counter</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/monitor"><span>Monitor</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/report"><span>Report</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/menu"><span>Menu</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/proof"><span>Proof</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><a href="/signin" aria-current="page" class="active"><span>Sign in</span><span class="menu-arrow" aria-hidden="true">&#8594;</span></a><p class="mobilemenu-note">One call in. One order slip on the counter.</p></nav>
+  <main id="top">
+    <section class="authhero">
+      <div class="herocopy">
+        <p class="proofpill"><span class="dot" aria-hidden="true"></span>WHATSAPP FIRST · NO PASSWORD TO FORGET</p>
+        <h1>Your number is<br>your key.</h1>
+        <p class="highlight"><mark>Code on WhatsApp. Shop open.</mark></p>
+        <p class="sub">Local shops already live on WhatsApp, so ShopVoice signs you in there first. No new password, no email maze. If WhatsApp does not land, take the code by SMS, or let us call and read it to you.</p>
+        <ul class="livechecks" aria-label="Sign in promises">
+          <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>WhatsApp code first</li>
+          <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>SMS and call fallback</li>
+          <li><span class="checkpop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Demo needs no signup</li>
+        </ul>
+        <div class="authnotes" aria-label="How sign in works">
+          <article class="authnote authnote-wa"><small>01 · WHATSAPP</small><strong>The main road</strong><span>Six digit code where your customers already chat you.</span></article>
+          <article class="authnote authnote-sms"><small>02 · SMS OR CALL</small><strong>When data is down</strong><span>Same code by text, or a call that reads it aloud.</span></article>
+          <article class="authnote authnote-demo"><small>03 · DEMO SHOP</small><strong>Judges, straight in</strong><span>Mama T Kitchen demo. No account, nothing saved.</span></article>
+        </div>
+      </div>
+
+      <div class="authwrap">
+        <span class="floatbadge badge-auth-live" aria-hidden="true"><i></i>Code expires in 5 minutes</span>
+        <span class="authsticky" aria-hidden="true">no password wahala, just your number</span>
+        <section class="authcard" aria-labelledby="signin-title">
+          <div class="sliphead">
+            <img src="/logo.svg" alt="" width="30" height="30">
+            <div><strong id="signin-title">Sign in to your shop</strong><small>WhatsApp code, SMS or call fallback</small></div>
+            <span class="slipno">SV-IN</span>
+          </div>
+
+          <button class="demobtn" id="demo-shop" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>
+            Try demo shop, no signup
+          </button>
+          <p class="authfine">For judges and first looks. You land in Mama T Kitchen, seeded demo labelled.</p>
+
+          <div class="authdivider" aria-hidden="true"><span>or sign in with your number</span></div>
+
+          <form id="phone-form" novalidate>
+            <label for="phone">Shop phone number</label>
+            <div class="phonefield">
+              <span aria-hidden="true">+234</span>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0803 123 2214" required>
+            </div>
+            <fieldset class="channels">
+              <legend>Send my code by</legend>
+              <label class="channel channel-wa"><input type="radio" name="channel" value="whatsapp" checked><span><strong>WhatsApp</strong><small>Fastest for most shops</small></span></label>
+              <label class="channel"><input type="radio" name="channel" value="sms"><span><strong>SMS</strong><small>When WhatsApp is quiet</small></span></label>
+              <label class="channel"><input type="radio" name="channel" value="call"><span><strong>Call me</strong><small>We read the code aloud</small></span></label>
+            </fieldset>
+            <button class="authsubmit" id="send-code" type="submit">Send WhatsApp code</button>
+          </form>
+
+          <form id="code-form" hidden novalidate>
+            <label for="code">Six digit code</label>
+            <p class="authfine" id="code-note">Code sent. It expires in 5 minutes.</p>
+            <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" required>
+            <button class="authsubmit" type="submit">Open my shop</button>
+            <div class="authfallbacks">
+              <button type="button" data-fallback="sms">No WhatsApp? Send SMS</button>
+              <button type="button" data-fallback="call">Call me with the code</button>
+              <button type="button" id="change-number">Change number</button>
+            </div>
+          </form>
+
+          <p class="authmsg" id="auth-msg" aria-live="polite"></p>
+
+          <div class="authdivider" aria-hidden="true"><span>optional</span></div>
+          <button class="googlebtn" id="google-btn" type="button">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="#4285f4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34a853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.3C3.3 21.3 7.3 24 12 24z"/><path fill="#fbbc05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.7C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l3.9-2.9z"/><path fill="#ea4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l3.9 2.9c.9-2.8 3.6-4.9 6.8-4.9z"/></svg>
+            Continue with Google
+          </button>
+          <p class="authfine">Google is optional, for owners who already use it. WhatsApp stays the main road.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Demo shop needs no signup. Codes expire in 5 minutes.</span></footer>
+  <script src="/app.js?v=super1224"></script>
+  <script>
+    const msg = document.querySelector("#auth-msg");
+    const phoneForm = document.querySelector("#phone-form");
+    const codeForm = document.querySelector("#code-form");
+    const sendBtn = document.querySelector("#send-code");
+    let challengeId = null;
+    let lastPhone = "";
+    const labels = { whatsapp: "Send WhatsApp code", sms: "Send SMS code", call: "Call me with the code" };
+    const sentLabels = { whatsapp: "WhatsApp code sent", sms: "SMS code sent", call: "Calling you with the code" };
+
+    function channel() { return document.querySelector("input[name=channel]:checked").value; }
+    function say(text, ok) { msg.textContent = text; msg.classList.toggle("ok", Boolean(ok)); }
+    function saveSession(session) {
+      try { localStorage.setItem("shopvoice_session", JSON.stringify(session)); sessionStorage.setItem("shopvoice_session", JSON.stringify(session)); } catch {} if (window.ShopVoiceSession) window.ShopVoiceSession.paint();
+    }
+    document.querySelectorAll("input[name=channel]").forEach((radio) => {
+      radio.addEventListener("change", () => { sendBtn.textContent = labels[channel()]; });
+    });
+
+    async function startCode(phone, via) {
+      say("Sending your code...");
+      try {
+        const response = await window.ShopVoiceApi.fetch("/api/auth/start", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ phone, channel: via }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) { say(result.error || "That number did not work. Check it and try again."); return false; }
+        challengeId = result.challengeId;
+        lastPhone = phone;
+        phoneForm.hidden = true;
+        codeForm.hidden = false;
+        document.querySelector("#code-note").textContent =
+          `${sentLabels[via]} to ${result.maskedPhone}. It expires in 5 minutes.` +
+          (result.demoCode ? ` Demo mode code: ${result.demoCode}.` : "");
+        say(result.delivery === "demo" ? "Preview. Use the code shown above." : "Code on its way. Check your phone.", true);
+        document.querySelector("#code").focus();
+        return true;
+      } catch {
+        say("Could not reach ShopVoice. Try the demo shop, it needs no signup.");
+        return false;
+      }
+    }
+
+    phoneForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const phone = document.querySelector("#phone").value.trim();
+      if (!phone) { say("Enter your shop phone number first, like 0803 123 2214."); return; }
+      startCode(phone, channel());
+    });
+
+    codeForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const code = document.querySelector("#code").value.trim();
+      say("Checking your code...");
+      try {
+        const response = await window.ShopVoiceApi.fetch("/api/auth/verify", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ challengeId, code }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) { say(result.error || "Wrong code. Try again, or take a fallback below."); return; }
+        saveSession(result.session);
+        say(`${result.session.label} Opening your counter...`, true);
+        setTimeout(() => { location.href = "/counter"; }, 650);
+      } catch { say("Could not check that code. Try again in a moment."); }
+    });
+
+    document.querySelectorAll("[data-fallback]").forEach((button) => {
+      button.addEventListener("click", () => startCode(lastPhone, button.dataset.fallback));
+    });
+    document.querySelector("#change-number").addEventListener("click", () => {
+      codeForm.hidden = true; phoneForm.hidden = false; say("");
+      document.querySelector("#phone").focus();
+    });
+
+    document.querySelector("#demo-shop").addEventListener("click", async () => {
+      say("Opening the demo shop...");
+      try {
+        const response = await window.ShopVoiceApi.fetch("/api/auth/demo", { method: "POST" });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error("demo failed");
+        saveSession(result.session);
+        say("Demo shop open. No signup, nothing saved.", true);
+        setTimeout(() => { location.href = "/counter"; }, 650);
+      } catch {
+        // Static hosting has no API. The demo shop is still open to judges.
+        saveSession({ shop: "Mama T Kitchen", role: "demo", label: "Demo shop. No signup, nothing saved." });
+        say("Demo shop open. No signup, nothing saved.", true);
+        setTimeout(() => { location.href = "/counter"; }, 650);
+      }
+    });
+
+    (async () => {
+      try {
+        const configResponse = await window.ShopVoiceApi.fetch("/api/auth/firebase-config");
+        const configResult = await configResponse.json();
+        if (!configResponse.ok || !configResult.configured) return;
+        const [{ initializeApp }, { getAuth, getRedirectResult }] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+        ]);
+        const credential = await getRedirectResult(getAuth(initializeApp(configResult.config)));
+        if (!credential?.user) return;
+        const idToken = await credential.user.getIdToken();
+        const response = await window.ShopVoiceApi.fetch("/api/auth/google", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }) });
+        const result = await response.json();
+        if (!response.ok || !result.ok) { say(result.error || "Google sign in did not finish."); return; }
+        saveSession(result.session); say(`${result.session.label} Opening your counter...`, true);
+        setTimeout(() => { location.href = "/counter"; }, 650);
+      } catch {}
+    })();
+    document.querySelector("#google-btn").addEventListener("click", async () => {
+      say("Opening Google sign in...");
+      try {
+        const configResponse = await window.ShopVoiceApi.fetch("/api/auth/firebase-config");
+        const configResult = await configResponse.json();
+        if (!configResponse.ok || !configResult.configured) { say(configResult.error || "Google is optional and not switched on for this shop yet. WhatsApp code above is the main road, or try the demo shop."); return; }
+        const [{ initializeApp }, { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult }] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+        ]);
+        const auth = getAuth(initializeApp(configResult.config));
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        let credential;
+        try { credential = await signInWithPopup(auth, provider); }
+        catch (error) {
+          if (["auth/popup-blocked", "auth/cancelled-popup-request", "auth/operation-not-supported-in-this-environment"].includes(error.code)) {
+            await signInWithRedirect(auth, provider); return;
+          }
+          throw error;
+        }
+        const idToken = await credential.user.getIdToken();
+        const response = await window.ShopVoiceApi.fetch("/api/auth/google", {
+          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) { say(result.error || "Google sign in did not finish. Try WhatsApp code or the demo shop."); return; }
+        saveSession(result.session);
+        say(`${result.session.label} Opening your counter...`, true);
+        setTimeout(() => { location.href = "/counter"; }, 650);
+      } catch (error) {
+        say(error?.code === "auth/unauthorized-domain" ? "Google sign in needs this ShopVoice domain added in Firebase first. WhatsApp code above is the main road, or try the demo shop." : "Google sign in did not finish. WhatsApp code above is the main road, or try the demo shop.");
+      }
+    });
+  </script>
+<script src="super.js?v=super1224"></script></body>
+</html>

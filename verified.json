@@ -1,0 +1,69 @@
+{
+  "verifiedOn": "2026-12-23",
+  "verifiedOnLabel": "23 Dec 2026",
+  "source": "npm test run by scripts/write-verified.js, menu read from src/orders.js",
+  "tests": {
+    "passing": 130,
+    "total": 130,
+    "failing": 0
+  },
+  "menu": {
+    "items": 9,
+    "dishes": [
+      {
+        "id": "jollof",
+        "name": "Jollof rice and chicken",
+        "price": 3500,
+        "soldOut": false
+      },
+      {
+        "id": "friedrice",
+        "name": "Fried rice and chicken",
+        "price": 3500,
+        "soldOut": false
+      },
+      {
+        "id": "whiterice",
+        "name": "White rice and stew",
+        "price": 3000,
+        "soldOut": false
+      },
+      {
+        "id": "amala",
+        "name": "Amala with ewedu",
+        "price": 3000,
+        "soldOut": false
+      },
+      {
+        "id": "egusi",
+        "name": "Swallow with egusi",
+        "price": 3200,
+        "soldOut": false
+      },
+      {
+        "id": "efo",
+        "name": "Swallow with efo riro",
+        "price": 3200,
+        "soldOut": false
+      },
+      {
+        "id": "beans",
+        "name": "Beans porridge",
+        "price": 2000,
+        "soldOut": true
+      },
+      {
+        "id": "plantain",
+        "name": "Fried plantain",
+        "price": 1200,
+        "soldOut": false
+      },
+      {
+        "id": "zobo",
+        "name": "Cold zobo",
+        "price": 800,
+        "soldOut": false
+      }
+    ]
+  }
+}
