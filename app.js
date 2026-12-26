@@ -1016,7 +1016,7 @@ function startMonitor() {
 
   function renderEvent(event) {
     if (event.type === "session.start" || event.type === "session.end") {
-      append(`<div class="systemevent"><div class="turnhead"><strong>${event.type === "session.start" ? "Session start" : "Session end"}</strong>${langTag(event.language || session.language)}<span class="turntime">${clock(event.atMs)}</span></div>${escapeHtml(event.note || event.outcome || "")} Simulator, no live number.</div>`, transcript);
+      append(`<div class="systemevent"><div class="turnhead"><strong>${event.type === "session.start" ? "Session start" : "Session end"}</strong>${langTag(event.language || session.language)}<span class="turntime">${clock(event.atMs)}</span></div>${escapeHtml(event.note || event.outcome || "")} Simulator, number activation next.</div>`, transcript);
       return;
     }
     if (event.type === "transcript.caller") {
