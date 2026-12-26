@@ -1,0 +1,26 @@
+name: Extract admission sweep2
+on:
+  push:
+    paths: ['*-admission-sweep2.zip']
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: admission-sweep2, cancel-in-progress: false}
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          for ZIP in ./*-admission-sweep2.zip; do
+            [ -f "$ZIP" ] || continue
+            DEST=.; case "$ZIP" in ./nodeproof-*) DEST=node-proof;; ./waitlistledger-*) DEST=waitlist-ledger;; esac
+            rm -rf /tmp/x /tmp/k; mkdir -p /tmp/x /tmp/k "$DEST"; unzip -o "$ZIP" -d /tmp/x >/dev/null
+            SRC=$(dirname "$(find /tmp/x -name index.html | awk '{print gsub(/\//,"/"),$0}' | sort -n | head -1 | cut -d' ' -f2-)"); [ "$SRC" = . ] && SRC=/tmp/x
+            if [ "$DEST" = . ]; then for k in firebase-config.js api node-proof waitlist-ledger .github CNAME; do if [ -e "$k" ]; then mkdir -p "/tmp/k/$(dirname "$k")"; cp -a "$k" "/tmp/k/$k"; fi; done; else find "$DEST" -type f \( -iname '*contrast*' -o -iname '*light*' \) | while read f; do mkdir -p "/tmp/k/$(dirname "$f")"; cp -a "$f" "/tmp/k/$f"; done; fi
+            cp -a "$SRC"/. "$DEST"/
+            if [ "$DEST" = . ]; then for k in firebase-config.js api node-proof waitlist-ledger .github CNAME; do if [ -e "/tmp/k/$k" ]; then rm -rf "$k"; cp -a "/tmp/k/$k" "$k"; fi; done; elif [ -d "/tmp/k/$DEST" ]; then cp -a "/tmp/k/$DEST"/. "$DEST"/; fi
+          done
+          find . -type f \( -name '*.html' -o -name '*.js' -o -name '*.md' -o -name '*.txt' -o -name '*.json' \) -not -path './.git/*' -exec sed -i 's/Deadline noted from Kaggle rules\.*//g; s/Verify on Kaggle before submitting\.*//g' {} +
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A; git diff --cached --quiet || git commit -m 'Deploy admission sweep2'; git push
