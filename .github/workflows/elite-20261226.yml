@@ -1,0 +1,55 @@
+name: Elite deploy 20261226
+on:
+  push:
+    paths: ["shopvoice-elite-20261226.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract elite zip at root and commit
+        env:
+          ZIP: shopvoice-elite-20261226.zip
+        run: |
+          set -euo pipefail
+          test -f "$ZIP"
+          mkdir -p /tmp/preserve /tmp/elite
+          for f in fly.toml Dockerfile Procfile vercel.json; do if [ -f "$f" ]; then cp --parents "$f" /tmp/preserve/; fi; done
+          unzip -o "$ZIP" -d /tmp/elite
+          find /tmp/elite -maxdepth 3 -type f | sort
+          SRC=/tmp/elite
+          if [ ! -f "$SRC/index.html" ]; then
+            D=$(find /tmp/elite -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            N=$(find /tmp/elite -mindepth 1 -maxdepth 1 | wc -l)
+            if [ "$N" = "1" ] && [ -n "$D" ]; then SRC="$D"; fi
+          fi
+          rsync -a --exclude .github --exclude "$ZIP" "$SRC"/ ./
+          for f in fly.toml Dockerfile Procfile; do if [ -f "/tmp/preserve/$f" ]; then cp "/tmp/preserve/$f" "$f"; fi; done
+          python3 - <<'PY'
+          import json, os
+          old={}
+          if os.path.exists('/tmp/preserve/vercel.json'):
+              try: old=json.load(open('/tmp/preserve/vercel.json'))
+              except Exception: old={}
+          new={}
+          if os.path.exists('vercel.json'):
+              try: new=json.load(open('vercel.json'))
+              except Exception: new={}
+          for k in ('rewrites','headers','functions','redirects','cleanUrls','trailingSlash'):
+              if k not in new and k in old: new[k]=old[k]
+          new.pop('outputDirectory',None)
+          if new: json.dump(new,open('vercel.json','w'),indent=2)
+          print('vercel.json',new)
+          PY
+          echo '--- admission copy check ---'
+          grep -RInE 'admission|admit(s|ted)? to|judges will|for judges' --include='*.html' --include='*.js' --include='*.css' . --exclude-dir=.github --exclude-dir=node_modules || echo 'no admission copy found'
+          echo '--- Fly fallback check ---'
+          grep -RIn 'shopvoice-twilio.fly.dev' --include='*.html' --include='*.js' . --exclude-dir=.github || echo 'WARNING no Fly fallback found'
+          rm -f "$ZIP" .github/workflows/elite-20261226.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then echo 'No changes'; else git commit -m 'Deploy ShopVoice elite 20261226' && git push; fi
