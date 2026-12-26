@@ -16,7 +16,7 @@
     history.replaceState(null, "", location.pathname + location.search);
   }
   </script><style>:root{--sleek-accent:#ff7a45}</style>
-<link rel="stylesheet" href="super.css?v=super1224"><link rel="stylesheet" href="/elite.css?v=elite20261226"></head>
+<link rel="stylesheet" href="super.css?v=super1224"><link rel="stylesheet" href="/elite.css?v=elite20261226"><link rel="stylesheet" href="/premium3d.css?v=p3d20261226"></head>
 <body data-page="home">
   <header class="topbar">
     <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
@@ -30,7 +30,19 @@
         <p class="proofpill"><span class="dot" aria-hidden="true"></span>TWILIO VOICE · ENGLISH + PIDGIN · LAGOS</p>
         <h1>Mama T is cooking.<br>The phone keeps ringing.</h1>
         <p class="highlight"><mark>Every order heard. Every total confirmed.</mark></p><div class="sx-tiles" aria-label="What this build does"><div class="sx-tile"><span class="sx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></span><small>Call in</small></div><div class="sx-tile"><span class="sx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21Z"/><path d="M9 8h6M9 12h6"/></svg></span><small>Order slip</small></div><div class="sx-tile"><span class="sx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></span><small>Yes first</small></div><div class="sx-tile"><span class="sx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><small>Callback</small></div></div>
-        <p class="sub">Customers call and talk the way they talk at the counter. ShopVoice writes the order slip, prices it from the menu, reads the total back, and waits for a yes before the kitchen sees it. If the order is not clear, it becomes a callback. Nobody cooks a guess.</p>
+        <div class="p3-stage" id="p3Stage" data-state="held" role="img" aria-label="A solid phone beside a solid order ticket. The ticket total stays held until the caller confirms the readback.">
+ <div class="p3-scene" id="p3Scene">
+  <div class="p3-phone" aria-hidden="true"><small>INCOMING CALL</small><b>Two jollof, one cold zobo</b><span class="p3-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="p3-key">1 · Yes</span></div>
+  <div class="p3-ticket" aria-hidden="true">
+   <div class="p3-ticket-head"><span>Mama T Kitchen</span><span>SV-1042</span></div>
+   <div class="p3-lines"><div><span id="p3Line">2 x Jollof + chicken</span><span id="p3Amt">&#8358;7,000</span></div><div><span>1 x Cold zobo</span><span>&#8358;800</span></div></div>
+   <div class="p3-total"><span>Read back</span><span id="p3Total">&#8358;7,800</span></div>
+   <span class="p3-stamp" id="p3Stamp">HELD</span>
+  </div>
+ </div>
+</div>
+<p class="p3-note" id="p3Note" aria-live="polite">Read back &#8358;7,800. Nothing cooks until Press 1 or Yes.</p>
+<p class="sub">Customers call and talk the way they talk at the counter. ShopVoice writes the order slip, prices it from the menu, reads the total back, and waits for a yes before the kitchen sees it. If the order is not clear, it becomes a callback. Nobody cooks a guess.</p>
 
         <div class="callcard">
           <div>
@@ -253,9 +265,14 @@
       <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></span>
       <h3>Allergy guard</h3>
       <p>Groundnut, shellfish and other allergy mentions are read back and flagged for the kitchen. ShopVoice never promises allergen free on a call.</p>
+      <ul class="allergy-rules">
+        <li><strong>Allergen hard stop.</strong> An allergy mention holds the ticket. The kitchen flag rides on the slip, and no allergen free promise is ever made.</li>
+        <li><strong>Substitution resets the yes.</strong> Swap a dish for safety and the old confirmation dies, same as a correction. New dish, new total, fresh Press 1 or Yes.</li>
+        <li><strong>Kitchen ticket flags.</strong> The flag, the allergen and the held state print on the counter ticket before any cooking starts.</li>
+      </ul>
       <label>Caller phrase<input id="cycle-shop-phrase" value="Two jollof, one cold zobo. My pikin get groundnut allergy abeg."></label>
       <button class="cycle-btn" type="button" id="cycle-shop-run">Run the cycle demo</button>
-      <pre class="cycle-out" id="cycle-shop-out" aria-live="polite">Runs the same server code as the call parser. Seeded second slip joins the group merge.</pre>
+      <pre class="cycle-out" id="cycle-shop-out" aria-live="polite">Runs through the API when it answers, and the same hard rules compute in your browser, labelled, when it cannot. Seeded second slip joins the group merge.</pre>
     </article>
     <article class="cycle-card sleek-tilt">
       <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3.5 20c.8-3 8.2-3 9 0M12.5 20c.8-3 7.2-3 8 0"/></svg></span>
@@ -338,8 +355,6 @@
   </main>
   <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Seeded demo labelled. Preview calls use the same parser as the Twilio webhook.</span></footer>
   <script src="/app.js?v=super1224"></script>
-<script>
-(function(){var b=document.getElementById("cycle-shop-run");if(!b)return;b.addEventListener("click",function(){var out=document.getElementById("cycle-shop-out");out.textContent="Running the server demo...";fetch("/api/cycle",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({phrase:document.getElementById("cycle-shop-phrase").value})}).then(function(r){return r.json();}).then(function(d){out.textContent=(d.allergy.flagged?d.allergy.readBack+"\n"+d.allergy.kitchenFlag:d.allergy.action)+"\nKitchen ticket: "+d.group.kitchenTicket+"\nMerged total: "+d.group.total+" naira. Shares: "+d.group.shares.join(", ")+"\nMissed value waiting: "+d.missed.valueAtRiskNaira+" naira across "+d.missed.waiting+" callbacks.\n"+d.note;}).catch(function(){out.textContent="Demo API did not answer on this static host. The same allergy, merger and missed value code runs in the test suite. Roadmap: live Twilio number.";});});})();
-</script>
-<script src="super.js?v=super1224"></script><script src="/elite.js?v=elite20261226" defer></script></body>
+<script src="/allergy.js?v=allergy20261226" defer></script>
+<script src="super.js?v=super1224"></script><script src="/elite.js?v=elite20261226" defer></script><script src="/premium3d.js?v=p3d20261226" defer></script></body>
 </html>

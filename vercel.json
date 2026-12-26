@@ -1,9 +1,17 @@
 {
   "cleanUrls": true,
-  "outputDirectory": "public",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://shopvoice-twilio.fly.dev/api/:path*" },
-    { "source": "/health", "destination": "https://shopvoice-twilio.fly.dev/health" },
-    { "source": "/twilio/:path*", "destination": "https://shopvoice-twilio.fly.dev/twilio/:path*" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://shopvoice-twilio.fly.dev/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://shopvoice-twilio.fly.dev/health"
+    },
+    {
+      "source": "/twilio/:path*",
+      "destination": "https://shopvoice-twilio.fly.dev/twilio/:path*"
+    }
   ]
 }

@@ -26,3 +26,6 @@ html[data-theme="dark"] .topbar{background:rgba(23,19,16,.96)}
 html[data-theme="dark"] .elite-step,html[data-theme="dark"] .elite-ticket,html[data-theme="dark"] .slip,html[data-theme="dark"] .sx-card,html[data-theme="dark"] .elitecard,html[data-theme="dark"] .menulist,html[data-theme="dark"] .card{background:#241c16;color:#fffaf0}
 html[data-theme="dark"] .theme-switch{background:#241c16;color:#ffcf3f}
 html[data-theme="dark"] .elite-next{background:#ffcf3f;color:#171310}
+
+.allergy-rules{margin:10px 0;padding-left:18px;display:grid;gap:7px;line-height:1.55}
+.allergy-rules strong{color:var(--accent-dark,#b44a24)}

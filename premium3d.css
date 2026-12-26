@@ -1,0 +1,40 @@
+/* Premium 3D first screen, 26 Dec 2026. Solid phone and ticket slabs.
+   State, totals and the correction delta mirror the signature flow below.
+   Palette stays Mama T cream, ink and one orange accent. */
+.p3-stage{position:relative;height:208px;max-width:560px;margin:20px 0 4px;perspective:980px}
+.p3-scene{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--p3rx,0deg)) rotateY(var(--p3ry,0deg));transition:transform .45s cubic-bezier(.2,.85,.25,1)}
+.p3-phone{position:absolute;left:2%;top:4px;width:118px;height:176px;border-radius:22px;transform:rotateY(16deg) rotateX(3deg) translateZ(10px);
+ background:linear-gradient(155deg,#2b322c,#141815 68%);border:1px solid rgba(255,255,255,.18);color:#fff8ec;padding:14px 12px;
+ box-shadow:18px 26px 38px rgba(28,33,29,.34),inset 0 2px 2px rgba(255,255,255,.28),inset -8px 0 14px rgba(0,0,0,.4);animation:p3-float 5.6s ease-in-out infinite}
+.p3-phone small{display:block;font-size:9.5px;font-weight:900;letter-spacing:.14em;color:#ffb08a}
+.p3-phone b{display:block;font-size:14px;line-height:1.25;margin:5px 0 10px}
+.p3-wave{display:flex;align-items:center;gap:3px;height:34px}
+.p3-wave i{flex:1;border-radius:3px;background:#ffcf87;min-height:5px;animation:p3-wave 1.5s ease-in-out infinite}
+.p3-wave i:nth-child(2){animation-delay:.12s}.p3-wave i:nth-child(3){animation-delay:.24s}.p3-wave i:nth-child(4){animation-delay:.36s}
+.p3-wave i:nth-child(5){animation-delay:.48s}.p3-wave i:nth-child(6){animation-delay:.6s}.p3-wave i:nth-child(7){animation-delay:.72s}
+@keyframes p3-wave{0%,100%{height:22%}50%{height:92%}}
+@keyframes p3-float{0%,100%{translate:0 0}50%{translate:0 -7px}}
+.p3-key{margin-top:12px;display:grid;place-items:center;height:40px;border-radius:12px;background:linear-gradient(160deg,#ff8a5c,#e4572e);
+ font-weight:900;font-size:13px;box-shadow:0 8px 16px rgba(228,87,46,.4),inset 0 2px 2px rgba(255,255,255,.5)}
+.p3-ticket{position:absolute;right:1%;top:16px;width:min(238px,58%);border-radius:16px;transform:rotateY(-13deg) rotateX(2deg) translateZ(52px);
+ background:linear-gradient(160deg,#fffdf6,#fff3d9);border:2px solid var(--ink,#1c211d);color:#1c211d;padding:14px 16px 12px;
+ box-shadow:-16px 26px 38px rgba(28,33,29,.28),inset 0 2px 0 #fff;transition:transform .6s cubic-bezier(.2,.85,.25,1)}
+.p3-ticket-head{display:flex;justify-content:space-between;gap:6px;font-size:10px;white-space:nowrap;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.p3-ticket-head span{color:#b44a24}
+.p3-lines{margin:10px 0 8px;display:grid;gap:6px;font-size:13.5px;font-weight:700}
+.p3-lines div{display:flex;justify-content:space-between;gap:10px}
+.p3-total{display:flex;justify-content:space-between;gap:8px;white-space:nowrap;border-top:2px dashed rgba(28,33,29,.3);padding-top:9px;font-size:15.5px;font-weight:900;font-variant-numeric:tabular-nums}
+.p3-stamp{position:absolute;right:10px;bottom:40px;transform:rotate(-8deg) translateZ(70px);border:2.5px solid #b44a24;color:#b44a24;border-radius:8px;
+ padding:3px 9px;font-size:11px;font-weight:900;letter-spacing:.12em;background:rgba(255,248,236,.85);transition:color .3s,border-color .3s}
+.p3-stage[data-state="released"] .p3-stamp{color:#14713f;border-color:#14713f}
+.p3-stage[data-state="released"] .p3-ticket{transform:rotateY(-7deg) rotateX(0deg) translateZ(74px) translateY(-6px)}
+.p3-stage[data-state="void"] .p3-ticket{transform:rotateY(-17deg) rotateX(4deg) translateZ(40px) translateY(4px)}
+.p3-note{max-width:560px;margin:6px 0 0;font-size:13px;font-weight:700;color:var(--muted,#5c554b)}
+html[data-theme="dark"] .p3-ticket{background:linear-gradient(160deg,#33261a,#241a10);color:#fff3d9;border-color:#0d0a07}
+html[data-theme="dark"] .p3-total{border-top-color:rgba(255,243,217,.35)}
+html[data-theme="dark"] .p3-stamp{background:rgba(28,20,12,.88)}
+.p3-paused *{animation-play-state:paused!important}
+.p3-static .p3-scene{transform:none;transition:none}
+.p3-static .p3-phone,.p3-static .p3-wave i{animation:none}
+@media(max-width:560px){.p3-stage{height:202px;margin-top:16px}.p3-phone{width:104px;height:172px;left:0}.p3-ticket{width:57%;padding:12px 13px 10px}.p3-lines{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.p3-scene,.p3-ticket{transition:none}.p3-phone,.p3-wave i{animation:none}}

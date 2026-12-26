@@ -1,0 +1,13 @@
+const assert=require('assert'),fs=require('fs'),path=require('path');
+const T=require('../premium3d.js');
+assert.strictEqual(T.delta(),3500);
+assert.deepStrictEqual(T.STATES.map(s=>s.key),['held','void','held','released']);
+assert.strictEqual(T.STATES[3].total,'\u20A611,300');
+const h=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'..','premium3d.css'),'utf8');
+const js=fs.readFileSync(path.join(__dirname,'..','premium3d.js'),'utf8');
+for(const s of ['p3Stage','Mama T is cooking.','premium3d.css','premium3d.js'])assert.ok(h.includes(s),s);
+assert.ok(css.includes('prefers-reduced-motion')&&css.includes('preserve-3d'));
+assert.ok(js.includes('p3-static')&&js.includes('saveData'));
+assert.ok(!h.includes('\u2014')&&!css.includes('\u2014')&&!js.includes('\u2014'));
+console.log('shopvoice premium3d tests pass');
