@@ -1,0 +1,21 @@
+name: Deploy contrast fix
+on:
+  push:
+    paths: ["shopvoice-contrastfix-20261226.zip"]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o shopvoice-contrastfix-20261226.zip
+          rm shopvoice-contrastfix-20261226.zip
+          git checkout HEAD -- vercel.json fly.toml Dockerfile Procfile render.yaml .dockerignore || true
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git commit -m "Huge contrast fix 26 Dec preserve Vercel root and Fly" || echo "no changes"
+          git push
