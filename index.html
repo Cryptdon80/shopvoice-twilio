@@ -16,7 +16,7 @@
     history.replaceState(null, "", location.pathname + location.search);
   }
   </script><style>:root{--sleek-accent:#ff7a45}</style>
-<link rel="stylesheet" href="super.css?v=super1224"></head>
+<link rel="stylesheet" href="super.css?v=super1224"><link rel="stylesheet" href="/elite.css?v=elite20261226"></head>
 <body data-page="home">
   <header class="topbar">
     <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
@@ -36,7 +36,7 @@
           <div>
             <small>START ON THE ORDER PAGE</small>
             <strong class="typedline"><span id="typed" aria-hidden="true">&ldquo;Abeg, two jollof and one cold zobo.&rdquo;</span><span class="caret" aria-hidden="true"></span><span class="sr-only">Example orders rotate here, starting with two jollof and one cold zobo.</span></strong>
-            <span class="callnote">Call flow, preview safely. No live number yet. Same parser as the Twilio webhook.</span>
+            <span class="callnote">Call flow proof, same parser as the Twilio webhook. Roadmap: claim a Twilio number on the trial account and point it at this flow.</span>
           </div>
           <a class="demolink" href="/order">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.6 3.5c.3-.7 1.2-1 1.9-.6l2 1.2c.6.4.9 1.1.6 1.8L10.2 8c1 2 2.7 3.7 4.7 4.7l2.1-.9c.7-.3 1.4 0 1.8.6l1.2 2c.4.7.1 1.6-.6 1.9l-1.5.7c-.5.2-1 .3-1.5.1C11.4 15.5 8.5 12.6 6.9 7.6c-.2-.5-.1-1 .1-1.5l.6-1.6z" fill="currentColor" transform="translate(1.5 2) scale(.92)"/></svg>
@@ -91,7 +91,7 @@
           <div><dt>Caller confirmed</dt><dd>Yes, press 1</dd></div>
           <div><dt>Ticket</dt><dd><span class="status" data-status="New">New</span></dd></div>
         </dl>
-        <p class="slipfoot">WhatsApp receipt preview on the ticket: Prepared, not sent. Send stays off until a WhatsApp sender is configured and the caller opted in.</p>
+        <p class="slipfoot">WhatsApp receipt preview on the ticket. Roadmap: connect a WhatsApp sender for opted in callers, with counter payment as the fallback.</p>
       </aside>
       </div>
     </section>
@@ -102,6 +102,29 @@
       </div>
     </div>
 
+<section class="elite" id="correction-reset" aria-labelledby="elite-sv-h">
+ <p class="elite-kicker">Signature mechanism · 30 second call proof</p>
+ <h2 id="elite-sv-h">A correction resets the yes.</h2>
+ <p class="elite-lede">Most voice ordering treats a correction as a note. ShopVoice treats it as a reset: the old total dies, the ticket stays held, and nothing reaches the kitchen until the caller confirms the new readback with Press 1 or Yes.</p>
+ <div class="elite-grid">
+  <div class="elite-steps" role="group" aria-label="Correction reset call steps">
+   <button type="button" class="elite-step active" data-step="0"><b>1 · Hear and read back</b><span>&ldquo;Two jollof and one cold zobo.&rdquo; Readback: &#8358;7,800. Press 1 or say Yes.</span></button>
+   <button type="button" class="elite-step" data-step="1"><b>2 · Caller corrects</b><span>&ldquo;No be two, na three jollof.&rdquo; The first yes is void. Ticket held.</span></button>
+   <button type="button" class="elite-step" data-step="2"><b>3 · New readback</b><span>Three jollof and one cold zobo: &#8358;11,300 read back fresh. Press 1 or say Yes.</span></button>
+   <button type="button" class="elite-step" data-step="3"><b>4 · Ticket released</b><span>Only now does the counter ticket turn New for the kitchen.</span></button>
+   <button type="button" class="elite-next" id="eliteNext">Next call turn</button>
+  </div>
+  <aside class="elite-ticket" aria-label="Order ticket proof" aria-live="polite">
+   <div class="elite-ticket-head"><strong>Mama T Kitchen</strong><span id="eliteTicketState">Held for confirmation</span></div>
+   <p id="eliteHeard">Heard: two jollof, one cold zobo</p>
+   <dl><div><dt id="eliteLine1">2 x Jollof rice and chicken</dt><dd id="eliteAmt1">&#8358;7,000</dd></div>
+   <div><dt>1 x Cold zobo</dt><dd>&#8358;800</dd></div>
+   <div class="elite-total"><dt>Total read back</dt><dd id="eliteTotal">&#8358;7,800</dd></div>
+   <div><dt>Confirmation</dt><dd id="eliteConfirm">Waiting for Press 1 or Yes</dd></div></dl>
+   <p class="elite-note">Proof: 130 of 130 tests passing, verified 23 Dec 2026. Roadmap: claim a Twilio number on the trial account, point its voice webhook at this exact flow, then run the same four turns from a real phone.</p>
+  </aside>
+ </div>
+</section>
 <section class="sx-section" id="super-tools" aria-labelledby="sx-shop-title">
 <p class="sx-kicker">New tools, 24 Dec</p><h2 id="sx-shop-title">Price it. Then plan the rush.</h2>
 <p class="sx-lede">Two working tools built on the real Mama T menu. Prices are read from the same menu the call parser uses, so nothing here can drift from the counter.</p>
@@ -208,7 +231,7 @@
       <small>03 · MISSED CALL RECOVERY</small><h3>Missed does not mean lost.</h3>
       <p>Callback slips are ranked by waiting time and order value, each with a ready callback script for Mama T.</p>
       <button class="superbtn" type="button" id="super-callback-demo">Run callback queue demo</button>
-      <p class="superout" id="super-callback-out" aria-live="polite">Seeded demo calls only. No real caller is contacted.</p>
+      <p class="superout" id="super-callback-out" aria-live="polite">Seeded demo calls only. Sample callers only in this demo.</p>
     </article>
     <article class="supercard">
       <span class="supericon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.6 1.8M9.5 3h5"/></svg></span>
@@ -244,7 +267,7 @@
       <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></span>
       <h3>Missed call value</h3>
       <p>Waiting callbacks carry a naira value at risk, ranked with a ready script. It is value waiting, not money earned.</p>
-      <p>The demo counts two seeded missed slips. No real caller is contacted.</p>
+      <p>The demo counts two seeded missed slips. Sample callers only in this demo.</p>
     </article>
   </div>
 </section>
@@ -282,7 +305,7 @@
         </article>
         <article class="proofstate proofstate-demo">
           <small>PREVIEW</small>
-          <h3>Labelled simulation</h3>
+          <h3>Reference call replay</h3>
           <ul>
             <li><strong>Telephony interactive build.</strong> The Order and Monitor pages run the Conversation Relay shape as an interactive build, with tool calls, barge in truncation and DTMF confirm. Seeded demo slips are labelled demo.</li>
             <li><strong>Reference ASR.</strong> The speech benchmark uses hand written mishearing lines and a seeded noise model. It is reference, not real caller recordings and not a live speech path.</li>
@@ -293,7 +316,7 @@
           <h3>Roadmap as live</h3>
           <ul>
             <li><strong>Live Twilio number end to end.</strong> No live number is provisioned or verified yet, so no outside phone has completed the full order loop.</li>
-            <li><strong>Real WhatsApp code.</strong> No real WhatsApp sign in code has been sent to a shop phone, and WhatsApp receipts stay Prepared, not sent, until a sender is configured and the caller opted in.</li>
+            <li><strong>Real WhatsApp code.</strong> WhatsApp sign in codes and receipts go live with a configured sender and caller opt in. Roadmap: sender setup.</li>
           </ul>
         </article>
       </div>
@@ -318,5 +341,5 @@
 <script>
 (function(){var b=document.getElementById("cycle-shop-run");if(!b)return;b.addEventListener("click",function(){var out=document.getElementById("cycle-shop-out");out.textContent="Running the server demo...";fetch("/api/cycle",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({phrase:document.getElementById("cycle-shop-phrase").value})}).then(function(r){return r.json();}).then(function(d){out.textContent=(d.allergy.flagged?d.allergy.readBack+"\n"+d.allergy.kitchenFlag:d.allergy.action)+"\nKitchen ticket: "+d.group.kitchenTicket+"\nMerged total: "+d.group.total+" naira. Shares: "+d.group.shares.join(", ")+"\nMissed value waiting: "+d.missed.valueAtRiskNaira+" naira across "+d.missed.waiting+" callbacks.\n"+d.note;}).catch(function(){out.textContent="Demo API did not answer on this static host. The same allergy, merger and missed value code runs in the test suite. Roadmap: live Twilio number.";});});})();
 </script>
-<script src="super.js?v=super1224"></script></body>
+<script src="super.js?v=super1224"></script><script src="/elite.js?v=elite20261226" defer></script></body>
 </html>

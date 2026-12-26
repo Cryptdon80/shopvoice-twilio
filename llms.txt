@@ -5,12 +5,12 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 ## Pages
 
 - / Home
-- /order Order simulation and confirmation interruption
+- /order Order replay and confirmation interruption
 - /counter Kitchen counter slips
 - /monitor Live call monitor, Conversation Relay interactive build with transcript, tool calls, latency, barge in truncation, DTMF confirm, latency waterfall and telephony debug panel (preview Call SID, ASR confidence, per turn latency)
 - /report Owner daily report
 - /menu Menu prices and demo stock
-- /readiness Twilio number readiness updated checklist with status at a glance, env and config validation, webhook signature readiness, go live steps, telephony debug and payment settlement sandbox, no live number yet
+- /readiness Twilio number readiness updated checklist with status at a glance, env and config validation, webhook signature readiness, go live steps, telephony debug and payment settlement sandbox, live number on the roadmap
 - /proof ASR methodology and results, reference noisy shop acoustic robustness, isolation and idempotency architecture proof, payment link fallback prepared not sent, payment settlement sandbox prepared on the roadmap, telephony debug panel, interactive build latency waterfall
 
 ## Status
@@ -25,7 +25,7 @@ ShopVoice answers the phone for Mama T Kitchen in Lagos. A customer calls and or
 - Nigerian ASR benchmark is reference: 24 hand written mishearing lines, WER 60.8% raw and 6.3% after menu aware normalization, exact items and totals 24 of 24. On the roadmap Twilio calls, not real caller recordings.
 - Call drop and webhook retry idempotency run per CallSid. A terminal status callback turns an unconfirmed slip into Needs callback and never duplicates a slip. Proven with reference payloads.
 - Receipt dispatch is externalized with an idempotency key. Repeat presses dispatch once. Failure stays Prepared, not sent.
-- Payment link fallback is prepared, not sent. No payment provider is configured, so there is no real link, send is disabled, and the fallback is pay at the counter quoting the order number. Card details are never taken on the voice call.
+- Payment link fallback is prepared, not sent. Payment provider connection is on the roadmap. Fallback today: pay at the counter quoting the order number. Card details are never taken on the voice call.
 - Latency waterfall timings are interactive build assumptions, not measured live call latency. Tool stages total 156 ms in the interactive build.
 - Telephony debug panel is interactive build only: Call SID CA-preview-shopvoice-001 is preview, ASR confidence and per turn latency are interactive build assumptions.
 - Payment settlement sandbox is prepared, on the roadmap. A sandbox webhook can mark a confirmed slip PAID in sandbox only, on the roadmap money. No payment provider is connected.

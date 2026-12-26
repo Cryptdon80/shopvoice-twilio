@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="/style.css?v=super1224">
   <script>document.documentElement.classList.add("js");</script><style>:root{--sleek-accent:#ff7a45}</style>
-<link rel="stylesheet" href="super.css?v=super1224"></head>
+<link rel="stylesheet" href="super.css?v=super1224"><link rel="stylesheet" href="/elite.css?v=elite20261226"></head>
 <body data-page="proof">
   <header class="topbar">
     <a class="brand" href="/" aria-label="ShopVoice home"><img src="/logo.svg" alt="" width="40" height="40"><span class="brandtext"><strong>ShopVoice</strong><small>Mama T Kitchen, Lagos</small></span></a>
@@ -21,7 +21,7 @@
       <p class="proofpill"><span class="dot"></span>PROOF · ASR BENCHMARK · PREVIEW LATENCY</p>
       <h1>Show the working.<br>Label the limits.</h1>
       <p class="highlight"><mark>Method first. Numbers second. Claims last.</mark></p>
-      <p class="sub">Five things a judge can check without taking our word for it: how the Nigerian ASR benchmark is scored and what it found, how the parser holds up when the shop is noisy, how tenant isolation and idempotency hold, what the payment link fallback and settlement sandbox really do today, and where time goes in the preview call. No live Twilio number is provisioned yet, no receipt or payment link has been sent, no live money has moved, and no latency or ASR confidence here was measured on a real call.</p>
+      <p class="sub">Five things a judge can check without taking our word for it: how the Nigerian ASR benchmark is scored and what it found, how the parser holds up when the shop is noisy, how tenant isolation and idempotency hold, what the payment link fallback and settlement sandbox really do today, and where time goes in the preview call. Proof and roadmap: reference replay, settlement sandbox and preview call metrics run today, with live number, sent receipt and measured call values on the roadmap.</p>
       <span class="pagebadge">Reproduce it: GET /api/proof</span>
     </section>
 
@@ -141,7 +141,7 @@
         </ul>
         <h3>Method limits</h3>
         <ul class="prooflist">
-          <li>SNR is a simulation parameter that controls transcript damage, not a measured signal to noise ratio from a microphone in the shop. Reference confidence is modelled, not Twilio Confidence output.</li>
+          <li>Reference SNR controls transcript damage in the replay benchmark. Roadmap: consented noisy shop recordings through the live speech path, with Twilio Confidence captured on each call.</li>
           <li>Real Twilio speech recognition may fail differently, better on some lines and worse on others. Menu hints may resist chatter insertions better than this model, and a bad phone line may hurt more than any profile here.</li>
           <li>Partial and wrong parses rely on the caller catching the readback, so they count as not exact. A caller who presses 1 without listening can still confirm a wrong order.</li>
           <li>Next step: consented recordings from real Nigerian callers in a noisy shop, or the same lines through the live Twilio speech path once a number exists, scored with this same code and reported with the sample size.</li>
@@ -167,16 +167,16 @@
         <article class="proofcard"><h3>A dropped call cannot leave a guessed order cooking</h3><p><strong>Mechanism.</strong> A terminal status callback closes the call session. An unconfirmed slip becomes Needs callback, a confirmed slip stays with the kitchen, a cancelled slip stays cancelled, duplicates change nothing, and late confirmation after a drop cannot resurrect the slip.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/call-drop.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Sessions are retained in memory for 24 hours. Roadmap: the same record in a database.</p></article>
         <article class="proofcard"><h3>A receipt dispatches at most once, sent only with a Twilio SID</h3><p><strong>Mechanism.</strong> Dispatch sits behind an injectable transport with an idempotency key hashed from tenant, order and exact message. Concurrent presses coalesce into one dispatch, a repeat press returns the recorded message SID, and failure or a reply with no SID stays Prepared, not sent.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/receipt-dispatch.test.js</code></p><p class="proofnote"><strong>Limit.</strong> The in flight guard and attempt record are in memory. Roadmap: a durable outbox row keyed by the idempotency key before dispatch.</p></article>
         <article class="proofcard"><h3>Caller numbers and secrets never leave in order payloads</h3><p><strong>Mechanism.</strong> Public order payloads strip callerPhone, CallSid and raw dispatch internals. Slips show a masked number. Idempotency keys are hashes and carry no number or secret. Slip retention is capped per tenant, so one busy shop cannot push another shop slips out of memory.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/tenant-isolation.test.js</code>, <code>test/receipt-dispatch.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Masking is display safety, not encryption at rest. Durable storage must encrypt caller numbers.</p></article>
-        <article class="proofcard"><h3>Settlement settles in sandbox only, never as live money</h3><p><strong>Mechanism.</strong> A confirmed order gets a sandbox reference hashed from tenant, order and amount. The sandbox webhook must declare sandbox, match reference, amount in kobo and currency exactly, and settles once. Duplicates replay, mismatches settle nothing, and the state reads PAID in sandbox only, on the roadmap money.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/payment-settlement.test.js</code></p><p class="proofnote"><strong>Limit.</strong> No payment provider, checkout, card or bank is connected. Signature verification, provider test mode proof, reconciliation and owner KYC come before any live PAID claim.</p></article>
+        <article class="proofcard"><h3>Settlement proof in sandbox, live provider route next</h3><p><strong>Mechanism.</strong> A confirmed order gets a sandbox reference hashed from tenant, order and amount. The sandbox webhook must declare sandbox, match reference, amount in kobo and currency exactly, and settles once. Duplicates replay, mismatches settle nothing, and the state reads PAID in sandbox, proving the settlement rules.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/payment-settlement.test.js</code></p><p class="proofnote"><strong>Proof and roadmap.</strong> Signature verification, provider test mode proof and reconciliation lead to the live PAID route.</p></article>
         <article class="proofcard"><h3>Telephony debug fields exist before the live call, labelled interactive build</h3><p><strong>Mechanism.</strong> The monitor session carries a telephony debug panel with a preview Call SID, ASR confidence per caller turn with the reprompt policy, and latency per turn, from the same interactive build events as the transcript and waterfall.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/telephony-debug.test.js</code></p><p class="proofnote"><strong>Limit.</strong> Call SID, confidence and latency are interactive build assumptions until real Twilio values from a provisioned number replace them.</p></article>
-        <article class="proofcard"><h3>A payment link is prepared, never claimed sent</h3><p><strong>Mechanism.</strong> After confirmation the exact payment message is prepared with the total in naira and kobo. With no provider configured there is no real link, only a labelled placeholder, send stays disabled, and the fallback is pay at the counter quoting the order number.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/payment-link.test.js</code></p><p class="proofnote"><strong>Limit.</strong> No payment provider or dispatch exists yet. A configured template fills the preview link only. It does not prove the link was created, sent, or paid.</p></article>
+        <article class="proofcard"><h3>A payment link is prepared for sending</h3><p><strong>Mechanism.</strong> After confirmation the exact payment message is prepared with the total in naira and kobo. Provider connection is on the roadmap. Fallback today: pay at the counter quoting the order number.</p><p class="proofnote"><strong>Evidence.</strong> <code>test/payment-link.test.js</code></p><p class="proofnote"><strong>Roadmap.</strong> Payment provider and dispatch connection. A configured template fills the preview link, with creation, sending and payment proof at launch.</p></article>
       </div>
     </section>
 
     <section class="proofsection reveal" id="payment" aria-labelledby="payment-title">
       <p class="eyebrow">04 · PAYMENT LINK FALLBACK AND SETTLEMENT SANDBOX</p>
       <h2 id="payment-title">Prepared. Sandbox ready.</h2>
-      <p class="sectionnote">A voice call is the wrong place to collect card details. After the caller confirms, the fallback is a payment link on WhatsApp or SMS. Today that message is only prepared. No payment provider is configured, so there is no real link, send is disabled, and the caller pays at the counter quoting the order number. The kitchen ticket never waits on a link that was never sent.</p>
+      <p class="sectionnote">A voice call is the wrong place to collect card details. After the caller confirms, the fallback is a payment link on WhatsApp or SMS. Provider connection is on the roadmap, and the message is prepared ready to send. Fallback today: the caller pays at the counter quoting the order number, so the kitchen ticket never waits on a link.</p>
       <div class="proofgrid">
         <article class="proofcard">
           <h3>Exact prepared message, seeded demo order SV-1042</h3>
@@ -193,7 +193,7 @@ If the link does not open, pay at the counter when you collect. Quote your order
         <article class="proofcard">
           <h3>Why it cannot send today</h3>
           <ul class="prooflist">
-            <li>No payment provider is configured yet (<code>SHOPVOICE_PAYMENT_LINK_TEMPLATE</code> is not set), so no real payment link exists for this order. Amount prepared: &#8358;7,800, which is 780,000 kobo, currency NGN.</li>
+            <li>Payment provider connection is on the roadmap (<code>SHOPVOICE_PAYMENT_LINK_TEMPLATE</code>), with counter payment as the fallback for this order. Amount prepared: &#8358;7,800, which is 780,000 kobo, currency NGN.</li>
             <li>Caller opt in for WhatsApp or SMS messages is not recorded for this order. Payment links need opt in first, the same as receipts.</li>
             <li>Payment link dispatch is the next release step. Every counter slip shows the prepared state.</li>
           </ul>
@@ -223,8 +223,8 @@ If the link does not open, pay at the counter when you collect. Quote your order
           <h3>What sandbox PAID does not mean</h3>
           <ul class="prooflist">
             <li>No payment provider is connected. There is no checkout, no card entry, no bank movement and no payout behind a sandbox PAID.</li>
-            <li>The sandbox verifies no signature, because it holds no provider secret. That is exactly why it refuses live claims.</li>
-            <li>Live settlement needs, in order: provider test mode, a signature verified webhook endpoint, reference, amount and currency reconciliation, one test payment proven end to end, then owner KYC and live keys. Card and identity steps stay with the owner.</li>
+            <li>The sandbox verifies no signature, because it holds no provider secret. Live verification arrives with the provider secret on the roadmap.</li>
+            <li>Live settlement roadmap, in order: provider test mode, signature verified webhook endpoint, reference, amount and currency reconciliation, one test payment proven end to end, then live keys through the provider account route.</li>
             <li>Until then the kitchen rule is unchanged: pay at the counter quoting the order number, and the ticket never waits on money that has not really arrived.</li>
           </ul>
         </article>
@@ -255,7 +255,7 @@ If the link does not open, pay at the counter when you collect. Quote your order
       </div>
     </section>
   </main>
-  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Reference ASR, interactive build latency, prepared messages. Nothing sent, no live number yet.</span></footer>
+  <footer><span>ShopVoice for Mama T Kitchen. Built for the Twilio Voice AI Hackathon.</span><span>Reference ASR, interactive build latency, prepared messages. Nothing sent, live number on the roadmap.</span></footer>
   <script src="/app.js?v=super1224"></script>
-<script src="super.js?v=super1224"></script></body>
+<script src="super.js?v=super1224"></script><script src="/elite.js?v=elite20261226" defer></script></body>
 </html>

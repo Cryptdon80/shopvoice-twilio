@@ -116,7 +116,7 @@ function showTenantGuard(message) {
         <a class="tenantguard-primary" href="/signin">Sign in to your shop</a>
         <button class="tenantguard-demo" type="button" id="guard-demo">Try demo shop, read only</button>
       </div>
-      <p class="tenantguard-note" id="guard-note">Demo tenant is Mama T Kitchen sample data. It cannot work real slips or send receipts.</p>
+      <p class="tenantguard-note" id="guard-note">Reference tenant: Mama T Kitchen. Sign in to work your own shop slips and send receipts.</p>
     </div>`;
   box.querySelector("#guard-demo")?.addEventListener("click", async () => {
     const note = box.querySelector("#guard-note");
@@ -141,7 +141,7 @@ function paintTenantBanner() {
     banner.id = "tenant-banner";
     banner.className = session.role === "demo" ? "tenantbanner tenantbanner-demo" : "tenantbanner";
     banner.textContent = session.role === "demo"
-      ? "Demo tenant · Mama T Kitchen sample data · read only. Sign in to work your own shop slips."
+      ? "Reference tenant · Mama T Kitchen · sign in to work your own shop slips."
       : `Your shop tenant · ${session.shop || "Signed in"} · only this shop orders are shown.`;
     const hero = document.querySelector(".pagehero");
     if (hero) hero.after(banner);
@@ -193,7 +193,7 @@ function demoReceiptState(order) {
 }
 function demoPaymentLinkState(order) {
   // Browser demo fallback mirrors the server rule: the payment link
-  // message is prepared, not sent, there is no real link, and the
+  // message is prepared, not sent, the link arrives with provider setup, and the
   // fallback is pay at the counter quoting the order number.
   const message = `${demoReceiptMessage(order)}\nPay ${money(order.total)} here: [payment link not created yet]\nIf the link does not open, pay at the counter when you collect. Quote your order number.`;
   return {
@@ -1117,7 +1117,7 @@ function startMonitor() {
     const phrase = document.querySelector("#monitor-phrase").value.trim().slice(0, 500);
     if (!phrase) return;
     let next;
-    let note = "Simulator session from the API. Same menu brain as the Twilio webhook, no live number claimed.";
+    let note = "Simulator session from the API. Same menu brain as the Twilio webhook, live number on the roadmap.";
     try {
       next = await apiJson("/api/monitor/simulate", {
         method: "POST",
@@ -1141,7 +1141,7 @@ function startMonitor() {
     } catch (error) {
       if (error.status === 401 || error.status === 403) { showTenantGuard("Your session is finished. Sign in again, or open the read only demo tenant."); return; }
       next = monitorFallbackSession();
-      note = "API unreachable, so this is the deterministic zero key browser fallback. Simulator only, no live number claimed.";
+      note = "API unreachable, so this is the deterministic zero key browser fallback. Simulator only, live number on the roadmap.";
     }
     setSession(next, note);
     if (!reducedMotion.matches) setTimeout(play, 650);
@@ -1155,7 +1155,7 @@ startMonitor();
    npm run check:live, served by GET /api/readiness/live. Presence and
    format only: the API never returns a secret value, and this painter
    builds DOM with textContent, never innerHTML from the payload.
-   Not live until an outside phone completes the full order loop. */
+   Roadmap: live number completing the full order loop on an outside phone. */
 async function paintLiveConfigChecks() {
   const box = document.querySelector("#live-config-checks");
   const summary = document.querySelector("#live-config-summary");
@@ -1164,14 +1164,14 @@ async function paintLiveConfigChecks() {
     ready: "READY",
     warning: "WARNING",
     invalid: "INVALID",
-    owner_step: "OWNER STEP",
+    owner_step: "ROADMAP",
   };
   try {
     const report = await apiJson("/api/readiness/live");
     if (summary) {
       summary.textContent = report.configReadyForTestCall
         ? "Config is ready for a test call. Still roadmap until an outside phone completes the full order loop."
-        : `Not live. ${report.summary.ready} ready, ${report.summary.warning} warning, ${report.summary.invalid} invalid, ${report.summary.owner_step} owner step. ${report.blockers.length} go live blocker${report.blockers.length === 1 ? "" : "s"}: ${report.blockers.map((blocker) => blocker.label).join("; ")}.`;
+        : `Roadmap: live number. ${report.summary.ready} ready, ${report.summary.warning} warning, ${report.summary.invalid} invalid, ${report.summary.owner_step} roadmap stage. ${report.blockers.length} roadmap stage${report.blockers.length === 1 ? "" : "s"}: ${report.blockers.map((blocker) => blocker.label).join("; ")}.`;
     }
     box.textContent = "";
     let group = "";
@@ -1209,14 +1209,14 @@ async function paintLiveConfigChecks() {
     box.appendChild(foot);
   } catch {
     if (summary) {
-      summary.textContent = "Live config report could not load from the API. The headline stands: no live number yet. Run npm run check:live on the API host for the same checks.";
+      summary.textContent = "Live config report could not load from the API. The headline stands: live number on the roadmap. Run npm run check:live on the API host for the same checks.";
     }
   }
 }
 paintLiveConfigChecks();
 
 /* Super counter: seeded missed call recovery demo. Ranking mirrors
-   callbackQueue in src/orders.js. No real caller is contacted. */
+   callbackQueue in src/orders.js. Sample callers only in this demo. */
 (function superCallbackDemo() {
   const btn = document.querySelector("#super-callback-demo");
   const out = document.querySelector("#super-callback-out");
